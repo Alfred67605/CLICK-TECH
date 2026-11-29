@@ -7,9 +7,9 @@ export default function LoginPage() {
       fallback={
         <div
           className="w-full min-h-[calc(100vh-4.5rem)] flex items-center justify-center px-4"
-          style={{ backgroundColor: "#003996" }}
+          style={{ backgroundColor: "#EAF2FF" }}
         >
-          <div className="w-full max-w-[440px] h-[460px] rounded-[28px] border border-white/25 bg-white/10 animate-pulse" />
+          <div className="w-full max-w-6xl h-[540px] rounded-[32px] border border-white/80 bg-white/60 animate-pulse" />
         </div>
       }
     >

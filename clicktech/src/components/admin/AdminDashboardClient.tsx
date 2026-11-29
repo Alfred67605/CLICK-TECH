@@ -8,9 +8,12 @@ import {
   Clock,
   DollarSign,
   Download,
+  Edit,
   FileText,
   Plus,
+  Search,
   Wrench,
+  X,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { useUISound } from "@/hooks/useUISound";
@@ -26,6 +29,10 @@ import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminViewTransition } from "@/components/admin/AdminViewTransition";
 import { AdminKpiCard } from "@/components/admin/AdminKpiCard";
 import { AdminAnalyticsCharts } from "@/components/admin/AdminAnalyticsCharts";
+import {
+  AdminCustomerAnalytics,
+  type AdminCustomerAnalyticsData,
+} from "@/components/admin/AdminCustomerAnalytics";
 import type { Role, ServiceOrderStatus } from "@prisma/client";
 
 export interface AdminSnapshotData {
@@ -48,15 +55,22 @@ export interface AdminSnapshotData {
     slug: string;
     name: string;
     model: string;
+    description: string;
+    categoryId: string;
+    brandId: string;
     categoryName: string;
     brandName: string;
     priceCents: number;
+    promoPriceCents: number | null;
+    promoLabel: string | null;
+    warrantyMonths: number | null;
     costCents?: number;
     stockOnHand: number;
     stockReserved: number;
     stockAvailable: number;
     minStockAlert: number;
     isPublished: boolean;
+    isFeatured: boolean;
     imageUrl: string | null;
     isIllustrative: boolean;
   }>;
@@ -190,17 +204,84 @@ export interface AdminSnapshotData {
     entityId: string;
     createdAt: string;
   }>;
+  analytics: AdminCustomerAnalyticsData;
 }
 
-export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
+export function AdminDashboardClient({
+  data,
+  initialTab,
+}: {
+  data: AdminSnapshotData;
+  initialTab?: string;
+}) {
   const router = useRouter();
   const { notify } = useStore();
   const { playTransition, playSuccess, playError } = useUISound();
-  const [tab, setTab] = useState<AdminTab>(
-    data.currentUser.role === "TECH" ? "servicios" : "resumen"
-  );
+  const defaultTab: AdminTab = useMemo(() => {
+    if (data.currentUser.role === "TECH") return "servicios";
+    if (
+      initialTab &&
+      ADMIN_NAV_ITEMS.some(
+        (i) => i.id === initialTab && (data.currentUser.role !== "TECH" || !i.hideForTech) && (!i.adminOnly || data.isAdmin)
+      )
+    ) {
+      return initialTab as AdminTab;
+    }
+    return "resumen";
+  }, [data.currentUser.role, data.isAdmin, initialTab]);
+
+  const [tab, setTab] = useState<AdminTab>(defaultTab);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setTab(defaultTab));
+    return () => cancelAnimationFrame(frame);
+  }, [defaultTab]);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // Product Search & Edit Modal state
+  const [prodQuery, setProdQuery] = useState("");
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editModel, setEditModel] = useState("");
+  const [editCategoryId, setEditCategoryId] = useState("");
+  const [editBrandId, setEditBrandId] = useState("");
+  const [editPriceBs, setEditPriceBs] = useState("");
+  const [editPromoBs, setEditPromoBs] = useState("");
+  const [editPromoLabel, setEditPromoLabel] = useState("");
+  const [editCostBs, setEditCostBs] = useState("");
+  const [editStockOnHand, setEditStockOnHand] = useState("");
+  const [editMinStockAlert, setEditMinStockAlert] = useState("");
+  const [editWarrantyMonths, setEditWarrantyMonths] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editIsPublished, setEditIsPublished] = useState(true);
+  const [editIsFeatured, setEditIsFeatured] = useState(false);
+
+  const filteredAdminProducts = useMemo(() => {
+    const q = prodQuery.trim().toLowerCase();
+    if (!q) return data.products;
+    return data.products.filter((p) =>
+      `${p.sku} ${p.name} ${p.model} ${p.brandName} ${p.categoryName}`.toLowerCase().includes(q)
+    );
+  }, [data.products, prodQuery]);
+
+  function openEditProduct(p: AdminSnapshotData["products"][number]) {
+    playTransition();
+    setEditingProdId(p.id);
+    setEditName(p.name);
+    setEditModel(p.model);
+    setEditCategoryId(p.categoryId);
+    setEditBrandId(p.brandId);
+    setEditPriceBs(String(Math.round(p.priceCents / 100)));
+    setEditPromoBs(p.promoPriceCents ? String(Math.round(p.promoPriceCents / 100)) : "");
+    setEditPromoLabel(p.promoLabel ?? "");
+    setEditCostBs(p.costCents !== undefined ? String(Math.round(p.costCents / 100)) : "0");
+    setEditStockOnHand(String(p.stockOnHand));
+    setEditMinStockAlert(String(p.minStockAlert));
+    setEditWarrantyMonths(p.warrantyMonths !== null ? String(p.warrantyMonths) : "");
+    setEditDescription(p.description);
+    setEditIsPublished(p.isPublished);
+    setEditIsFeatured(p.isFeatured);
+  }
 
   // Interactive chart drill-down filters on Resumen
   const [periodDays, setPeriodDays] = useState<7 | 30 | 90 | 365>(30);
@@ -421,15 +502,15 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
             {tab === "resumen" && (
               <div className="space-y-6">
                 {/* KPI Cards with Sparklines */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
                   {data.canSeeFinance && (
                     <AdminKpiCard
                       label="Ventas cobradas"
                       value={formatBs(data.kpis.salesCollectedCents ?? 0)}
                       deltaLabel={kpiDeltas.salesDelta}
                       trend="up"
-                      accentColor="#0284C7"
-                      icon={<DollarSign className="w-4 h-4" style={{ color: "var(--accent-cyan)" }} />}
+                      accentColor="#00E5FF"
+                      icon={<DollarSign className="w-4 h-4 text-[#00E5FF]" />}
                       sparkline={kpiSparklines.salesSpark}
                     />
                   )}
@@ -439,7 +520,7 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
                     deltaLabel={kpiDeltas.pendingDelta}
                     trend={data.kpis.pendingOrdersCount > 0 ? "down" : "up"}
                     accentColor="#F59E0B"
-                    icon={<Clock className="w-4 h-4" style={{ color: "var(--status-warn)" }} />}
+                    icon={<Clock className="w-4 h-4 text-amber-400" />}
                     sparkline={kpiSparklines.pendingSpark}
                   />
                   <AdminKpiCard
@@ -448,7 +529,7 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
                     deltaLabel={kpiDeltas.servicesDelta}
                     trend="up"
                     accentColor="#8B5CF6"
-                    icon={<Wrench className="w-4 h-4" style={{ color: "var(--accent-purple)" }} />}
+                    icon={<Wrench className="w-4 h-4 text-[#8B5CF6]" />}
                     sparkline={kpiSparklines.servicesSpark}
                   />
                   <AdminKpiCard
@@ -457,7 +538,7 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
                     deltaLabel={kpiDeltas.lowStockDelta}
                     trend={data.kpis.lowStockCount > 0 ? "down" : "up"}
                     accentColor={data.kpis.lowStockCount > 0 ? "#F43F5E" : "#10B981"}
-                    icon={<AlertTriangle className="w-4 h-4" style={{ color: "var(--status-warn)" }} />}
+                    icon={<AlertTriangle className="w-4 h-4 text-amber-400" />}
                     sparkline={kpiSparklines.stockSpark}
                   />
                   <AdminKpiCard
@@ -466,7 +547,7 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
                     deltaLabel={kpiDeltas.quotesDelta}
                     trend="neutral"
                     accentColor="#38BDF8"
-                    icon={<FileText className="w-4 h-4" style={{ color: "var(--accent-cyan)" }} />}
+                    icon={<FileText className="w-4 h-4 text-sky-400" />}
                     sparkline={kpiSparklines.quotesSpark}
                   />
                 </div>
@@ -536,6 +617,11 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
               </div>
             )}
 
+      {/* 1B. ANALÍTICA Y CLIENTES FRECUENTES */}
+      {tab === "analitica" && data.currentUser.role !== "TECH" && (
+        <AdminCustomerAnalytics analytics={data.analytics} />
+      )}
+
       {/* 2. PRODUCTOS */}
       {tab === "productos" && data.currentUser.role !== "TECH" && (
         <div className="space-y-6">
@@ -591,13 +677,34 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
           </form>
 
           <div
-            className="admin-stagger-item overflow-x-auto rounded-[20px] border"
+            className="admin-stagger-item overflow-x-auto rounded-[20px] border p-4 space-y-3"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
               boxShadow: "var(--shadow-card)",
             }}
           >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-heading font-bold text-sm">
+                Catálogo Administrable ({filteredAdminProducts.length} de {data.products.length})
+              </h3>
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
+                <input
+                  type="search"
+                  value={prodQuery}
+                  onChange={(e) => setProdQuery(e.target.value)}
+                  placeholder="Filtrar por SKU, nombre o marca..."
+                  className="h-9 pl-8 pr-3 rounded-xl border text-xs w-64"
+                  style={{
+                    backgroundColor: "var(--bg-chassis)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+              </div>
+            </div>
+
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b" style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}>
@@ -610,43 +717,312 @@ export function AdminDashboardClient({ data }: { data: AdminSnapshotData }) {
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
-                {data.products.map((p) => (
+                {filteredAdminProducts.map((p) => (
                   <tr key={p.id}>
                     <td className="p-3 font-mono">{p.sku}</td>
                     <td className="p-3 font-medium">
                       {p.name}
                       <span className="block text-[11px]" style={{ color: "var(--text-muted)" }}>
-                        {p.categoryName} · {p.isIllustrative ? "Foto ilustrativa" : "Foto exacta"}
+                        {p.brandName} · {p.model} · {p.categoryName}
                       </span>
                     </td>
-                    <td className="p-3 tabular-nums font-semibold">{formatBs(p.priceCents)}</td>
+                    <td className="p-3 tabular-nums font-semibold">
+                      {formatBs(p.promoPriceCents ?? p.priceCents)}
+                      {p.promoPriceCents && (
+                        <span className="block text-[10px] line-through" style={{ color: "var(--text-muted)" }}>
+                          {formatBs(p.priceCents)}
+                        </span>
+                      )}
+                    </td>
                     <td className="p-3 tabular-nums">
                       {p.stockAvailable} disp. ({p.stockOnHand} fís / {p.stockReserved} res)
                     </td>
                     <td className="p-3">{p.isPublished ? "Publicado" : "Archivado"}</td>
                     <td className="p-3">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          apiAction(
-                            "/api/admin/products",
-                            "PATCH",
-                            { id: p.id, isPublished: !p.isPublished },
-                            p.isPublished ? "Producto archivado (preserva historial)." : "Producto publicado."
-                          )
-                        }
-                        className="ct-btn px-2.5 py-1 rounded border text-[11px] font-semibold"
-                        style={{ borderColor: "var(--border-subtle)" }}
-                      >
-                        {p.isPublished ? "Desactivar" : "Publicar"}
-                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => openEditProduct(p)}
+                          className="ct-btn px-2.5 py-1 rounded border text-[11px] font-bold inline-flex items-center gap-1"
+                          style={{
+                            borderColor: "var(--border-strong)",
+                            backgroundColor: "var(--accent-cyan-soft)",
+                            color: "var(--accent-cyan)",
+                          }}
+                        >
+                          <Edit className="w-3 h-3" />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            apiAction(
+                              "/api/admin/products",
+                              "PATCH",
+                              { id: p.id, isPublished: !p.isPublished },
+                              p.isPublished ? "Producto archivado (preserva historial)." : "Producto publicado."
+                            )
+                          }
+                          className="ct-btn px-2.5 py-1 rounded border text-[11px] font-semibold"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                        >
+                          {p.isPublished ? "Desactivar" : "Publicar"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {/* Product Editor Overlay Modal */}
+          {editingProdId && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Editar producto"
+              className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+            >
+              <div
+                className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs"
+                onClick={() => setEditingProdId(null)}
+              />
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const ok = await apiAction(
+                    "/api/admin/products",
+                    "PATCH",
+                    {
+                      id: editingProdId,
+                      name: editName,
+                      model: editModel,
+                      categoryId: editCategoryId,
+                      brandId: editBrandId,
+                      priceCents: Math.max(100, Math.round(Number(editPriceBs) * 100)),
+                      promoPriceCents: editPromoBs.trim()
+                        ? Math.max(100, Math.round(Number(editPromoBs) * 100))
+                        : null,
+                      promoLabel: editPromoLabel.trim() || null,
+                      ...(data.canSeeFinance
+                        ? { costCents: Math.max(0, Math.round(Number(editCostBs) * 100)) }
+                        : {}),
+                      stockOnHand: Math.max(0, Math.round(Number(editStockOnHand) || 0)),
+                      minStockAlert: Math.max(0, Math.round(Number(editMinStockAlert) || 0)),
+                      warrantyMonths: editWarrantyMonths.trim()
+                        ? Math.max(0, Math.round(Number(editWarrantyMonths) || 0))
+                        : null,
+                      description: editDescription,
+                      isPublished: editIsPublished,
+                      isFeatured: editIsFeatured,
+                    },
+                    "Producto actualizado correctamente."
+                  );
+                  if (ok) setEditingProdId(null);
+                }}
+                className="relative z-10 w-full max-w-2xl rounded-2xl border p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl text-xs"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-strong)",
+                }}
+              >
+                <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+                  <h3 className="font-display text-base font-bold">Editar Producto</h3>
+                  <button
+                    type="button"
+                    aria-label="Cerrar editor de producto"
+                    onClick={() => setEditingProdId(null)}
+                    className="ct-btn w-8 h-8 rounded-lg border flex items-center justify-center"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="block font-semibold mb-1">Nombre comercial</label>
+                    <input
+                      required
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Modelo</label>
+                    <input
+                      required
+                      value={editModel}
+                      onChange={(e) => setEditModel(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Categoría</label>
+                    <select
+                      value={editCategoryId}
+                      onChange={(e) => setEditCategoryId(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    >
+                      {data.categories.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Marca</label>
+                    <select
+                      value={editBrandId}
+                      onChange={(e) => setEditBrandId(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    >
+                      {data.brands.map((b) => (
+                        <option key={b.id} value={b.id}>{b.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Precio normal (Bs)</label>
+                    <input
+                      required
+                      type="number"
+                      min={1}
+                      value={editPriceBs}
+                      onChange={(e) => setEditPriceBs(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border tabular-nums"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Precio promoción / Black Friday (Bs)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      placeholder="Opcional"
+                      value={editPromoBs}
+                      onChange={(e) => setEditPromoBs(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border tabular-nums"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Etiqueta promoción</label>
+                    <input
+                      placeholder="Ej. BLACK FRIDAY -15%"
+                      value={editPromoLabel}
+                      onChange={(e) => setEditPromoLabel(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  {data.canSeeFinance && (
+                    <div>
+                      <label className="block font-semibold mb-1">Costo interno (Bs)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editCostBs}
+                        onChange={(e) => setEditCostBs(e.target.value)}
+                        className="w-full h-10 px-3 rounded-xl border tabular-nums"
+                        style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <label className="block font-semibold mb-1">Stock físico</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editStockOnHand}
+                      onChange={(e) => setEditStockOnHand(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border tabular-nums"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Alerta mínimo stock</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editMinStockAlert}
+                      onChange={(e) => setEditMinStockAlert(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border tabular-nums"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold mb-1">Garantía (meses)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={editWarrantyMonths}
+                      onChange={(e) => setEditWarrantyMonths(e.target.value)}
+                      className="w-full h-10 px-3 rounded-xl border tabular-nums"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block font-semibold mb-1">Descripción técnica</label>
+                    <textarea
+                      rows={3}
+                      value={editDescription}
+                      onChange={(e) => setEditDescription(e.target.value)}
+                      className="w-full p-3 rounded-xl border"
+                      style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editIsPublished}
+                      onChange={(e) => setEditIsPublished(e.target.checked)}
+                      className="w-4 h-4 accent-[#00E5FF]"
+                    />
+                    <span className="font-semibold">Publicado en catálogo</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editIsFeatured}
+                      onChange={(e) => setEditIsFeatured(e.target.checked)}
+                      className="w-4 h-4 accent-[#00E5FF]"
+                    />
+                    <span className="font-semibold">Destacado en vitrina</span>
+                  </label>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                  <button
+                    type="button"
+                    onClick={() => setEditingProdId(null)}
+                    className="ct-btn h-10 px-4 rounded-xl border font-semibold"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="ct-btn h-10 px-5 rounded-xl font-bold"
+                    style={{ backgroundColor: "var(--accent-cyan)", color: "var(--accent-cyan-ink)" }}
+                  >
+                    Guardar cambios
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
         </div>
       )}
 

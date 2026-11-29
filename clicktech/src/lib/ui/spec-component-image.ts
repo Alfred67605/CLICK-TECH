@@ -122,15 +122,31 @@ export function getProductReleaseYear(input: {
 }): number {
   const hay = `${input.sku} ${input.model} ${input.name}`.toLowerCase();
 
-  if (hay.includes("4070s") || hay.includes("4070 super") || hay.includes("24gs60f")) return 2024;
+  if (
+    hay.includes("4070s") ||
+    hay.includes("4070 super") ||
+    hay.includes("4080") ||
+    hay.includes("14700") ||
+    hay.includes("24gs60f")
+  ) {
+    return 2024;
+  }
   if (
     hay.includes("4060") ||
     hay.includes("rx 7600") ||
     hay.includes("rx 7700") ||
+    hay.includes("rx 7800") ||
+    hay.includes("7800x3d") ||
     hay.includes("7600") ||
-    hay.includes("13400") ||
+    hay.includes("990 pro") ||
+    hay.includes("superlight 2") ||
+    hay.includes("cloud iii") ||
+    hay.includes("rog strix") ||
+    hay.includes("legion slim") ||
     hay.includes("odyssey g5") ||
-    hay.includes("27g2z")
+    hay.includes("27gs") ||
+    hay.includes("27g2z") ||
+    hay.includes("13400")
   ) {
     return 2023;
   }

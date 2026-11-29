@@ -121,41 +121,48 @@ export function LoginPortalClient() {
     "w-full h-11 pl-10 pr-3.5 rounded-xl border border-white/45 bg-slate-950/35 text-white placeholder:text-slate-300/75 text-sm focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all";
 
   const roleSwitcher = (
-    <div
-      role="tablist"
-      aria-label="Tipo de acceso"
-      className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-white/20 bg-slate-950/40"
-    >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={!isAdmin}
-        data-sound="none"
-        onClick={() => switchMode("client")}
-        className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-          !isAdmin
-            ? "bg-gradient-to-r from-[#00E5FF] to-[#2563EB] text-slate-950 shadow-md"
-            : "text-white/75 hover:text-white"
-        }`}
+    <div className="space-y-2">
+      <div
+        role="tablist"
+        aria-label="Tipo de acceso"
+        className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-white/20 bg-slate-950/40"
       >
-        <User className="w-3.5 h-3.5" />
-        Usuario / Cliente
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={isAdmin}
-        data-sound="none"
-        onClick={() => switchMode("admin")}
-        className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-          isAdmin
-            ? "bg-gradient-to-r from-[#00E5FF] via-[#4F46E5] to-[#A855F7] text-white shadow-md"
-            : "text-white/75 hover:text-white"
-        }`}
-      >
-        <ShieldCheck className="w-3.5 h-3.5" />
-        Administrador
-      </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!isAdmin}
+          data-sound="none"
+          onClick={() => switchMode("client")}
+          className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            !isAdmin
+              ? "bg-gradient-to-r from-[#00E5FF] to-[#2563EB] text-slate-950 shadow-md"
+              : "text-white/75 hover:text-white"
+          }`}
+        >
+          <User className="w-3.5 h-3.5" />
+          Usuario / Cliente
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={isAdmin}
+          data-sound="none"
+          onClick={() => switchMode("admin")}
+          className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            isAdmin
+              ? "bg-gradient-to-r from-[#00E5FF] via-[#4F46E5] to-[#A855F7] text-white shadow-md"
+              : "text-white/75 hover:text-white"
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          Administrador
+        </button>
+      </div>
+      <div className="rounded-lg border border-white/15 bg-slate-950/40 px-3 py-1.5 text-[11px] font-medium text-cyan-200 text-center">
+        {isAdmin
+          ? "Destino Staff → Panel Administrativo, Edición de Productos y Analítica GA4"
+          : "Destino Cliente → Tienda, Mis Pedidos, Cotizaciones y Garantías"}
+      </div>
     </div>
   );
 

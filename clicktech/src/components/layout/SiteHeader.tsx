@@ -22,6 +22,8 @@ import {
   Trash2,
   Plus,
   Minus,
+  LogOut,
+  TrendingUp,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { formatBs } from "@/lib/domain/money";
@@ -56,6 +58,16 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const user = initialUser;
 
+  const isStaff =
+    user !== null &&
+    (user.role === "ADMIN" || user.role === "SALES" || user.role === "TECH");
+
+  async function handleQuickLogout() {
+    await fetch("/api/auth/login", { method: "DELETE" });
+    router.push("/login");
+    router.refresh();
+  }
+
   useEffect(() => {
     function handleShortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -85,38 +97,74 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
         Saltar al contenido principal
       </a>
 
-      {/* Discrete demo notice & direct WhatsApp */}
-      <div
-        className="border-b text-xs py-1.5 px-4"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
-          color: "var(--text-secondary)",
-        }}
-      >
-        <div className="ct-container flex flex-wrap items-center justify-between gap-2 text-center sm:text-left">
-          <span>
-            <strong>ClickTech Potosí:</strong> Hardware, armado de PCs y servicio técnico. Precios en Bs.{" "}
-            <Link
-              href="/politicas#pendientes"
-              className="underline font-medium"
-              style={{ color: "var(--accent-cyan)" }}
-            >
-              Políticas de entrega
-            </Link>
-          </span>
-          <a
-            href="https://wa.me/59167605477?text=Hola%20ClickTech%2C%20quisiera%20asesor%C3%ADa%20o%20servicio%20t%C3%A9cnico."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-bold hover:underline ml-auto"
-            style={{ color: "#25D366" }}
-          >
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            WhatsApp directo: +591 67605477
-          </a>
+      {/* Role-aware top notice bar (Executive Violet-Indigo in Staff/Admin Mode vs Storefront Notice for Customers) */}
+      {isStaff ? (
+        <div
+          className="border-b text-xs py-1.5 px-4 text-white"
+          style={{
+            background: "linear-gradient(90deg, #3B0764 0%, #1E1B4B 55%, #0F172A 100%)",
+            borderColor: "rgba(167, 139, 250, 0.35)",
+          }}
+        >
+          <div className="ct-container flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+              <span>
+                MODO ADMINISTRADOR · Rol: <strong className="text-cyan-300">{user.role}</strong> ({user.name})
+              </span>
+            </span>
+            <div className="flex flex-wrap items-center gap-3 ml-auto">
+              <Link href="/admin" className="underline font-bold text-cyan-300 hover:text-white">
+                Panel Admin
+              </Link>
+              {user.role !== "TECH" && (
+                <Link href="/admin?tab=analitica" className="underline font-bold text-violet-200 hover:text-white">
+                  Analítica y Clientes
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={handleQuickLogout}
+                className="inline-flex items-center gap-1 font-semibold text-rose-200 hover:text-white underline cursor-pointer"
+              >
+                <LogOut className="w-3 h-3" /> Salir
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          className="border-b text-xs py-1.5 px-4"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-subtle)",
+            color: "var(--text-secondary)",
+          }}
+        >
+          <div className="ct-container flex flex-wrap items-center justify-between gap-2 text-center sm:text-left">
+            <span>
+              <strong>ClickTech Potosí:</strong> Hardware, armado de PCs y servicio técnico. Precios en Bs.{" "}
+              <Link
+                href="/politicas#pendientes"
+                className="underline font-medium"
+                style={{ color: "var(--accent-cyan)" }}
+              >
+                Políticas de entrega
+              </Link>
+            </span>
+            <a
+              href="https://wa.me/59167605477?text=Hola%20ClickTech%2C%20quisiera%20asesor%C3%ADa%20o%20servicio%20t%C3%A9cnico."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-bold hover:underline ml-auto"
+              style={{ color: "#25D366" }}
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              WhatsApp directo: +591 67605477
+            </a>
+          </div>
+        </div>
+      )}
 
       <header
         className="sticky top-0 z-40 border-b backdrop-blur-md"
@@ -140,7 +188,10 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
           </Link>
 
           {/* Search bar (desktop xl+) */}
-          <form onSubmit={handleSearch} className="hidden xl:flex flex-1 min-w-[180px] max-w-md relative">
+          <form
+            onSubmit={handleSearch}
+            className={`hidden xl:flex flex-1 min-w-[140px] ${isStaff ? "max-w-[220px]" : "max-w-md"} relative`}
+          >
             <label htmlFor="header-search" className="sr-only">
               Buscar productos, marca, modelo o SKU
             </label>
@@ -180,10 +231,10 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
           </form>
 
           {/* Primary navigation */}
-          <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-1 text-sm font-medium">
+          <nav aria-label="Navegación principal" className="hidden lg:flex items-center gap-0.5 text-[13px] xl:text-sm font-medium shrink-0">
             <Link
               href="/catalogo"
-              className="px-3 py-2 rounded-xl transition-colors hover:opacity-90"
+              className="px-2.5 py-2 rounded-xl whitespace-nowrap transition-colors hover:opacity-90"
               style={
                 pathname?.startsWith("/catalogo")
                   ? { color: "var(--accent-cyan)", backgroundColor: "var(--accent-cyan-soft)", fontWeight: 600 }
@@ -194,70 +245,70 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
             </Link>
             <Link
               href="/arma-tu-pc"
-              className="px-3 py-2 rounded-xl flex items-center gap-1.5 font-semibold transition-colors"
+              className="px-2.5 py-2 rounded-xl whitespace-nowrap flex items-center gap-1.5 font-semibold transition-colors"
               style={
                 pathname?.startsWith("/arma-tu-pc")
                   ? { color: "var(--accent-cyan-ink)", backgroundColor: "var(--accent-cyan)" }
                   : { color: "var(--accent-cyan)", backgroundColor: "var(--accent-cyan-soft)" }
               }
             >
-              <Cpu className="w-4 h-4" />
+              <Cpu className="w-4 h-4 shrink-0" />
               Arma tu PC
             </Link>
             <Link
               href="/servicios"
-              className="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors hover:opacity-90"
+              className="px-2.5 py-2 rounded-xl whitespace-nowrap flex items-center gap-1.5 transition-colors hover:opacity-90"
               style={
                 pathname?.startsWith("/servicios")
                   ? { color: "var(--accent-cyan)", backgroundColor: "var(--accent-cyan-soft)", fontWeight: 600 }
                   : { color: "var(--text-secondary)" }
               }
             >
-              <Wrench className="w-4 h-4" />
+              <Wrench className="w-4 h-4 shrink-0" />
               Servicios
             </Link>
             <Link
               href="/seguimiento"
-              className="px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors hover:opacity-90"
+              className="px-2.5 py-2 rounded-xl whitespace-nowrap flex items-center gap-1.5 transition-colors hover:opacity-90"
               style={
                 pathname?.startsWith("/seguimiento")
                   ? { color: "var(--accent-cyan)", backgroundColor: "var(--accent-cyan-soft)", fontWeight: 600 }
                   : { color: "var(--text-secondary)" }
               }
             >
-              <ClipboardList className="w-4 h-4" />
+              <ClipboardList className="w-4 h-4 shrink-0" />
               Seguimiento
             </Link>
             <Link
               href="/empresas"
-              className="px-3 py-2 rounded-xl hidden xl:flex items-center gap-1.5 transition-colors hover:opacity-90"
+              className="px-2.5 py-2 rounded-xl whitespace-nowrap hidden xl:flex items-center gap-1.5 transition-colors hover:opacity-90"
               style={
                 pathname?.startsWith("/empresas")
                   ? { color: "var(--accent-cyan)", backgroundColor: "var(--accent-cyan-soft)", fontWeight: 600 }
                   : { color: "var(--text-secondary)" }
               }
             >
-              <Building2 className="w-4 h-4" />
+              <Building2 className="w-4 h-4 shrink-0" />
               Empresas
             </Link>
           </nav>
 
           {/* Actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <a
               href="https://wa.me/59167605477?text=Hola%20ClickTech%2C%20quisiera%20consultar%20sobre%20un%20producto%20o%20servicio."
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Contactar por WhatsApp al 67605477"
-              className="ct-btn hidden lg:flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs font-semibold"
+              className="ct-btn hidden lg:flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-semibold whitespace-nowrap"
               style={{
                 borderColor: "#25D366",
                 color: "#25D366",
                 backgroundColor: "rgba(37, 211, 102, 0.08)",
               }}
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              WhatsApp: 67605477
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              {isStaff ? "67605477" : "WhatsApp: 67605477"}
             </a>
 
             <button
@@ -303,19 +354,35 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            {user && (user.role === "ADMIN" || user.role === "SALES" || user.role === "TECH") && (
-              <Link
-                href="/admin"
-                className="ct-btn hidden sm:flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-semibold"
-                style={{
-                  borderColor: "var(--accent-purple)",
-                  backgroundColor: "var(--accent-purple-soft)",
-                  color: "var(--text-primary)",
-                }}
-              >
-                <ShieldCheck className="w-4 h-4" style={{ color: "var(--accent-purple)" }} />
-                Panel {user.role}
-              </Link>
+            {isStaff && (
+              <>
+                <Link
+                  href="/admin"
+                  className="ct-btn hidden sm:flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-bold shadow-sm"
+                  style={{
+                    borderColor: "#A855F7",
+                    background: "linear-gradient(90deg, rgba(109,40,217,0.28) 0%, rgba(6,182,212,0.22) 100%)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <ShieldCheck className="w-4 h-4" style={{ color: "#C084FC" }} />
+                  Panel {user.role}
+                </Link>
+                {user.role !== "TECH" && (
+                  <Link
+                    href="/admin?tab=analitica"
+                    className="ct-btn hidden 2xl:flex items-center gap-1.5 h-10 px-3 rounded-xl border text-xs font-semibold whitespace-nowrap"
+                    style={{
+                      borderColor: "var(--border-strong)",
+                      backgroundColor: "var(--accent-cyan-soft)",
+                      color: "var(--accent-cyan)",
+                    }}
+                  >
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    Analítica
+                  </Link>
+                )}
+              </>
             )}
 
             <Link
@@ -323,14 +390,14 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
               aria-label={user ? "Mi cuenta" : "Iniciar sesión"}
               className="ct-btn h-10 px-3 rounded-xl border flex items-center gap-2 text-sm font-medium"
               style={{
-                borderColor: "var(--border-subtle)",
-                backgroundColor: "var(--bg-surface)",
+                borderColor: user && !isStaff ? "var(--border-strong)" : "var(--border-subtle)",
+                backgroundColor: user && !isStaff ? "var(--accent-cyan-soft)" : "var(--bg-surface)",
                 color: "var(--text-primary)",
               }}
             >
               <User className="w-4 h-4" style={{ color: "var(--accent-cyan)" }} />
-              <span className="hidden sm:inline max-w-[110px] truncate">
-                {user ? user.name.split(" ")[0] : "Ingresar"}
+              <span className="hidden sm:inline max-w-[140px] truncate">
+                {user ? (isStaff ? user.name.split(" ")[0] : `Cliente · ${user.name.split(" ")[0]}`) : "Ingresar"}
               </span>
             </Link>
 

@@ -9,6 +9,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  TrendingUp,
   Truck,
   Users,
   Wrench,
@@ -16,6 +17,7 @@ import {
 
 export type AdminTab =
   | "resumen"
+  | "analitica"
   | "productos"
   | "inventario"
   | "compras"
@@ -39,6 +41,7 @@ export interface AdminNavItem {
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: "resumen", label: "Resumen", group: "Principal", icon: BarChart3 },
+  { id: "analitica", label: "Analítica y Clientes", group: "Principal", icon: TrendingUp, hideForTech: true },
   { id: "reportes", label: "Reportes", group: "Principal", icon: Download },
 
   { id: "productos", label: "Productos", group: "Comercial y Stock", icon: Package, hideForTech: true },

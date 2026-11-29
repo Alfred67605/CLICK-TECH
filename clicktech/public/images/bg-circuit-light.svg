@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="bgLight" cx="50%" cy="20%" r="78%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="52%" stop-color="#ECF4FC" />
+      <stop offset="100%" stop-color="#D9EAFA" />
+    </radialGradient>
+    <linearGradient id="traceLightStrong" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.45" />
+    </linearGradient>
+    <linearGradient id="traceLightSoft" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.3" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#bgLight)" />
+
+  <!-- Left Perimeter Clean Blueprint PCB Tracks & Nodes -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-20 260 L150 90 L380 90 L470 0" stroke="url(#traceLightSoft)" stroke-width="2" />
+    <path d="M-20 420 L210 190 L210 110 L310 10" stroke="url(#traceLightStrong)" stroke-width="2.8" />
+    <path d="M-20 580 L170 390 L260 390 L345 305" stroke="url(#traceLightStrong)" stroke-width="3" />
+    <path d="M-20 710 L130 560 L130 480 L235 375 L235 280 L300 215" stroke="url(#traceLightSoft)" stroke-width="2" />
+    <path d="M-20 845 L205 620 L310 620 L405 525" stroke="url(#traceLightStrong)" stroke-width="2.6" />
+    <path d="M40 1090 L270 860 L270 760 L370 660 L450 660 L540 570" stroke="url(#traceLightSoft)" stroke-width="2" />
+    <path d="M-20 980 L140 820 L140 730 L210 660" stroke="url(#traceLightStrong)" stroke-width="2.4" />
+  </g>
+
+  <g>
+    <circle cx="310" cy="10" r="6" fill="#0284C7" fill-opacity="0.55" />
+    <circle cx="345" cy="305" r="7" fill="#0284C7" fill-opacity="0.6" />
+    <circle cx="300" cy="215" r="5" fill="#0EA5E9" fill-opacity="0.45" />
+    <circle cx="405" cy="525" r="6" fill="#0284C7" fill-opacity="0.55" />
+    <circle cx="540" cy="570" r="5" fill="#0EA5E9" fill-opacity="0.45" />
+    <circle cx="210" cy="660" r="5.5" fill="#0284C7" fill-opacity="0.5" />
+  </g>
+
+  <!-- Right Perimeter Clean Blueprint PCB Tracks & Nodes -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1940 160 L1760 340 L1660 340 L1555 445" stroke="url(#traceLightStrong)" stroke-width="2.8" />
+    <path d="M1940 310 L1720 530 L1720 610 L1610 720" stroke="url(#traceLightSoft)" stroke-width="2" />
+    <path d="M1940 480 L1780 640 L1695 640 L1575 760" stroke="url(#traceLightStrong)" stroke-width="3" />
+    <path d="M1940 660 L1760 840 L1760 925 L1675 1010" stroke="url(#traceLightSoft)" stroke-width="2" />
+    <path d="M1940 830 L1710 1060 L1625 1060" stroke="url(#traceLightStrong)" stroke-width="2.6" />
+    <path d="M1855 -10 L1690 155 L1615 155 L1505 265" stroke="url(#traceLightStrong)" stroke-width="2.6" />
+    <path d="M1610 1090 L1470 950 L1470 860 L1390 780" stroke="url(#traceLightSoft)" stroke-width="2" />
+  </g>
+
+  <g>
+    <circle cx="1555" cy="445" r="6.5" fill="#0284C7" fill-opacity="0.55" />
+    <circle cx="1610" cy="720" r="5" fill="#0EA5E9" fill-opacity="0.45" />
+    <circle cx="1575" cy="760" r="7" fill="#0284C7" fill-opacity="0.6" />
+    <circle cx="1505" cy="265" r="6" fill="#0284C7" fill-opacity="0.55" />
+    <circle cx="1390" cy="780" r="5" fill="#0EA5E9" fill-opacity="0.45" />
+    <circle cx="1675" cy="1010" r="5.5" fill="#0284C7" fill-opacity="0.5" />
+  </g>
+</svg>

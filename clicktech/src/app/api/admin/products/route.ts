@@ -101,6 +101,11 @@ export async function POST(req: NextRequest) {
 const patchProductSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(2).optional(),
+  model: z.string().min(1).optional(),
+  description: z.string().min(3).optional(),
+  categoryId: z.string().min(1).optional(),
+  brandId: z.string().min(1).optional(),
+  stockOnHand: z.number().int().min(0).optional(),
   priceCents: z.number().int().min(1).optional(),
   costCents: z.number().int().min(0).optional(),
   promoPriceCents: z.number().int().min(1).nullable().optional(),
@@ -119,7 +124,10 @@ export async function PATCH(req: NextRequest) {
     const user = await requireRole(["ADMIN", "SALES"]);
     const parsed = patchProductSchema.safeParse(await req.json());
     if (!parsed.success) {
-      return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Datos inválidos" },
+        { status: 400 }
+      );
     }
     const d = parsed.data;
     const before = await prisma.product.findUnique({ where: { id: d.id } });
@@ -131,7 +139,12 @@ export async function PATCH(req: NextRequest) {
       const p = await tx.product.update({
         where: { id: d.id },
         data: {
-          name: d.name ?? undefined,
+          name: d.name?.trim() ?? undefined,
+          model: d.model?.trim() ?? undefined,
+          description: d.description?.trim() ?? undefined,
+          categoryId: d.categoryId ?? undefined,
+          brandId: d.brandId ?? undefined,
+          stockOnHand: d.stockOnHand ?? undefined,
           priceCents: d.priceCents ?? undefined,
           costCents: d.costCents ?? undefined,
           promoPriceCents: d.promoPriceCents === undefined ? undefined : d.promoPriceCents,

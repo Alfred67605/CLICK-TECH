@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Orbitron, Space_Grotesk, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getCurrentUser } from "@/lib/domain/auth";
@@ -66,13 +67,33 @@ export default async function RootLayout({
     ? { id: user.id, name: user.name, email: user.email, role: user.role }
     : null;
 
+  const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
+
   return (
     <html
       lang="es"
       data-theme="dark"
+      suppressHydrationWarning
       className={`${orbitron.variable} ${spaceGrotesk.variable} ${plusJakarta.variable}`}
     >
       <body className="min-h-screen flex flex-col">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{var t=localStorage.getItem("clicktech_theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();',
+          }}
+        />
+        {gaMeasurementId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="clicktech-ga4" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaMeasurementId}');`}
+            </Script>
+          </>
+        )}
         <StoreProvider>
           <StoreChromeGuard>
             <SiteHeader initialUser={initialUser} />

@@ -6,10 +6,13 @@ import {
   ChevronRight,
   Download,
   Menu,
+  Moon,
   RefreshCw,
+  Sun,
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { useStore } from "@/components/providers/StoreProvider";
 import { useUISound } from "@/hooks/useUISound";
 import type { AdminNavItem } from "@/components/admin/admin-nav";
 import type { Role } from "@prisma/client";
@@ -29,6 +32,7 @@ export function AdminHeader({
   onRefresh,
   onOpenMobileMenu,
 }: AdminHeaderProps) {
+  const { theme, toggleTheme } = useStore();
   const { enabled: soundEnabled, toggleSound, playClick, playTransition } = useUISound();
 
   return (
@@ -99,8 +103,33 @@ export function AdminHeader({
         </div>
       </div>
 
-      {/* Header Actions: Audio Toggle, Refresh, Primary CTA */}
+      {/* Header Actions: Theme Toggle, Audio Toggle, Refresh, Primary CTA */}
       <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          type="button"
+          data-sound="none"
+          onClick={toggleTheme}
+          aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+          className="ct-btn h-10 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2"
+          style={{
+            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--bg-chassis)",
+            color: "var(--text-primary)",
+          }}
+        >
+          {theme === "dark" ? (
+            <>
+              <Sun className="w-4 h-4 text-amber-400" />
+              <span className="hidden sm:inline">Claro</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-4 h-4 text-indigo-600" />
+              <span className="hidden sm:inline">Oscuro</span>
+            </>
+          )}
+        </button>
+
         <button
           type="button"
           data-sound="none"

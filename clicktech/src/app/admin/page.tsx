@@ -7,10 +7,16 @@ import {
   AdminDashboardClient,
   type AdminSnapshotData,
 } from "@/components/admin/AdminDashboardClient";
+import type { FrequentCustomerSummary } from "@/components/admin/AdminCustomerAnalytics";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login?mode=admin");
@@ -21,6 +27,7 @@ export default async function AdminPage() {
 
   const canSeeFinance = canRoleSeeInternalCost(user.role);
   const isAdmin = user.role === "ADMIN";
+  const isCommercialOrAdmin = user.role !== "TECH";
 
   const [
     categories,
@@ -40,6 +47,7 @@ export default async function AdminPage() {
     consultationsRaw,
     configsRaw,
     auditLogsRaw,
+    ordersAnalyticsRaw,
   ] = await Promise.all([
     prisma.category.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
     prisma.brand.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
@@ -142,6 +150,20 @@ export default async function AdminPage() {
           include: { actor: { select: { name: true } } },
         })
       : Promise.resolve([]),
+    isCommercialOrAdmin
+      ? prisma.order.findMany({
+          take: 200,
+          orderBy: { createdAt: "desc" },
+          include: {
+            user: { select: { id: true, name: true, email: true, phone: true } },
+            items: {
+              include: {
+                product: { include: { category: { select: { name: true } } } },
+              },
+            },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const paidOrders = ordersRaw.filter((o) => o.paymentStatus === "APPROVED");
@@ -158,6 +180,92 @@ export default async function AdminPage() {
   const openQuotesCount = quotesRaw.filter((q) =>
     ["DRAFT", "SENT_PENDING_APPROVAL"].includes(q.status)
   ).length;
+
+  // Aggregate Frequent Customers & Analytics Data
+  const customerBuckets = new Map<string, FrequentCustomerSummary>();
+  for (const c of customersRaw) {
+    customerBuckets.set(c.email.toLowerCase(), {
+      key: c.id,
+      name: c.name,
+      email: c.email,
+      phone: c.phone,
+      ordersCount: 0,
+      paidOrdersCount: 0,
+      servicesCount: c._count.customerServices,
+      totalSpentCents: 0,
+      lastOrderAt: null,
+      tier: "Nuevo",
+      recentOrders: [],
+    });
+  }
+
+  const categoryCounts = new Map<string, number>();
+  let analyticsRevenueCents = 0;
+  let analyticsPaidCount = 0;
+
+  for (const ord of ordersAnalyticsRaw) {
+    analyticsRevenueCents += ord.totalCents;
+    if (ord.paymentStatus === "APPROVED") analyticsPaidCount += 1;
+
+    for (const it of ord.items) {
+      const catName = it.product.category.name;
+      categoryCounts.set(catName, (categoryCounts.get(catName) ?? 0) + it.quantity);
+    }
+
+    const emailKey = (ord.user?.email ?? ord.guestEmail ?? `order-${ord.id}`).toLowerCase();
+    const existing = customerBuckets.get(emailKey) ?? {
+      key: emailKey,
+      name: ord.user?.name ?? ord.guestName ?? "Cliente Invitado",
+      email: ord.user?.email ?? ord.guestEmail ?? "Sin correo",
+      phone: ord.user?.phone ?? ord.guestPhone ?? null,
+      ordersCount: 0,
+      paidOrdersCount: 0,
+      servicesCount: 0,
+      totalSpentCents: 0,
+      lastOrderAt: null,
+      tier: "Nuevo" as const,
+      recentOrders: [],
+    };
+
+    existing.ordersCount += 1;
+    if (ord.paymentStatus === "APPROVED") existing.paidOrdersCount += 1;
+    existing.totalSpentCents += ord.totalCents;
+    const ordIso = ord.createdAt.toISOString();
+    if (!existing.lastOrderAt || ordIso > existing.lastOrderAt) {
+      existing.lastOrderAt = ordIso;
+    }
+    if (existing.recentOrders.length < 15) {
+      existing.recentOrders.push({
+        id: ord.id,
+        orderNumber: ord.orderNumber,
+        totalCents: ord.totalCents,
+        status: ord.status,
+        paymentStatus: ord.paymentStatus,
+        createdAt: ordIso,
+        itemsSummary: ord.items.map((it) => `${it.quantity}x ${it.productNameSnapshot}`).join(", "),
+      });
+    }
+    customerBuckets.set(emailKey, existing);
+  }
+
+  const frequentCustomers: FrequentCustomerSummary[] = Array.from(customerBuckets.values())
+    .map((c) => ({
+      ...c,
+      tier: (c.ordersCount >= 3 || c.totalSpentCents >= 1_000_000
+        ? "VIP"
+        : c.ordersCount >= 2
+        ? "Frecuente"
+        : "Nuevo") as "VIP" | "Frecuente" | "Nuevo",
+    }))
+    .sort((a, b) => b.ordersCount - a.ordersCount || b.totalSpentCents - a.totalSpentCents);
+
+  const buyersCount = frequentCustomers.filter((c) => c.ordersCount > 0).length;
+  const repeatCustomersCount = frequentCustomers.filter((c) => c.ordersCount >= 2).length;
+  const repeatRatePct = buyersCount > 0 ? Math.round((repeatCustomersCount / buyersCount) * 100) : 0;
+
+  const topCategories = Array.from(categoryCounts.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
 
   const snapshot: AdminSnapshotData = {
     currentUser: { id: user.id, name: user.name, email: user.email, role: user.role },
@@ -179,15 +287,22 @@ export default async function AdminPage() {
       slug: p.slug,
       name: p.name,
       model: p.model,
+      description: p.description,
+      categoryId: p.categoryId,
+      brandId: p.brandId,
       categoryName: p.category.name,
       brandName: p.brand.name,
       priceCents: p.priceCents,
+      promoPriceCents: p.promoPriceCents,
+      promoLabel: p.promoLabel,
+      warrantyMonths: p.warrantyMonths,
       ...(canSeeFinance ? { costCents: p.costCents } : {}),
       stockOnHand: p.stockOnHand,
       stockReserved: p.stockReserved,
       stockAvailable: getAvailableStock(p),
       minStockAlert: p.minStockAlert,
       isPublished: p.isPublished,
+      isFeatured: p.isFeatured,
       imageUrl: p.images[0]?.url ?? null,
       isIllustrative: p.images[0]?.isIllustrative ?? true,
     })),
@@ -321,7 +436,21 @@ export default async function AdminPage() {
       entityId: a.entityId,
       createdAt: a.createdAt.toISOString(),
     })),
+    analytics: {
+      totalOrdersCount: ordersAnalyticsRaw.length,
+      paidOrdersCount: analyticsPaidCount,
+      totalRevenueCents: analyticsRevenueCents,
+      avgTicketCents:
+        ordersAnalyticsRaw.length > 0
+          ? Math.round(analyticsRevenueCents / ordersAnalyticsRaw.length)
+          : 0,
+      repeatCustomersCount,
+      repeatRatePct,
+      gaMeasurementId: process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || null,
+      topCategories,
+      frequentCustomers,
+    },
   };
 
-  return <AdminDashboardClient data={snapshot} />;
+  return <AdminDashboardClient data={snapshot} initialTab={sp?.tab} />;
 }

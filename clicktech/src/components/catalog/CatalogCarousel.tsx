@@ -10,7 +10,6 @@ import {
   Flame,
   ShoppingCart,
   Sparkles,
-  ZoomIn,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { useUISound } from "@/hooks/useUISound";
@@ -32,7 +31,6 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
   const [campaignTab, setCampaignTab] = useState<CarouselFilter>("all");
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
 
   const blackFridaySlides = useMemo(
     () =>
@@ -460,18 +458,11 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
             </div>
           </div>
 
-          {/* Right Large Clean Product Spotlight with Interactive Pointer Zoom */}
+          {/* Right Large Clean Product Spotlight */}
           <div className="lg:col-span-6">
             <Link
               href={`/producto/${active.slug}`}
-              onMouseMove={(e) => {
-                const rect = e.currentTarget.getBoundingClientRect();
-                const x = ((e.clientX - rect.left) / rect.width) * 100;
-                const y = ((e.clientY - rect.top) / rect.height) * 100;
-                setZoomOrigin({ x, y });
-              }}
-              onMouseLeave={() => setZoomOrigin({ x: 50, y: 50 })}
-              className="block relative h-68 sm:h-80 lg:h-[360px] flex items-center justify-center group overflow-hidden rounded-2xl"
+              className="block relative h-68 sm:h-80 lg:h-[360px] flex items-center justify-center group"
             >
               {/* Luminous Studio Spotlight behind dark hardware */}
               <div
@@ -521,23 +512,14 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
                   data-carousel-hero-media
                   src={active.imageUrl}
                   alt={active.name}
-                  className="relative z-10 w-[88%] h-[88%] max-h-[320px] -translate-y-2 object-contain transition-transform duration-500 ease-out group-hover:scale-[1.2]"
+                  className="relative z-10 w-[88%] h-[88%] max-h-[320px] -translate-y-2 object-contain"
                   style={{
-                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
                     filter: "drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45))",
                   }}
                 />
               ) : (
                 <span className="relative z-10 text-xs text-slate-200">Sin imagen</span>
               )}
-
-              <span
-                aria-hidden="true"
-                className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-cyan-200 border border-cyan-400/35 inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-              >
-                <ZoomIn className="w-3.5 h-3.5" />
-                Zoom
-              </span>
 
               <span
                 className="absolute bottom-2 right-2 z-20 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md border"

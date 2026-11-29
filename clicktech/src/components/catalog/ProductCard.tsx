@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Check, ChevronRight, Flame, Scale, ShieldCheck, ShoppingCart, Sparkles, Zap, ZoomIn } from "lucide-react";
+import { Check, ChevronRight, Flame, Scale, ShieldCheck, ShoppingCart, Sparkles, Zap } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { formatBsCompact } from "@/lib/domain/money";
 
@@ -337,20 +337,12 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           />
         </div>
 
-        <span
-          aria-hidden="true"
-          className="absolute top-2 right-2 z-20 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-950/75 text-cyan-200 border border-cyan-400/35 inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        >
-          <ZoomIn className="w-3 h-3" />
-          Zoom
-        </span>
-
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
             alt={product.imageAlt}
             loading="lazy"
-            className="relative z-10 w-[88%] h-[88%] -translate-y-1.5 object-contain transition-transform duration-500 ease-out group-hover:-translate-y-2 group-hover:scale-[1.18]"
+            className="relative z-10 w-[88%] h-[88%] -translate-y-1.5 object-contain"
             style={{ filter: "drop-shadow(0 14px 18px rgba(0, 0, 0, 0.4))" }}
           />
         ) : (

@@ -156,7 +156,7 @@ export function CatalogExplorer({
     brands.find((b) => b.slug === brand)?.name ?? "";
 
   return (
-    <div className="ct-container !max-w-[1840px] py-5 space-y-5">
+    <div className="ct-container py-5 space-y-5">
       {/* Top Header Row - Full Width */}
       <div
         className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4"
@@ -227,9 +227,9 @@ export function CatalogExplorer({
 
       {/* Full-Width Catalog Stage (no left sidebar hogging screen space) */}
       <main className="w-full min-w-0 space-y-4">
-        {/* Compact Unified Toolbar with Hamburger Drawer Trigger + Quick Controls */}
+        {/* Full-Width Balanced Toolbar with Prominent Hamburger Trigger */}
         <div
-          className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl border"
+          className="flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl border w-full"
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
@@ -237,49 +237,32 @@ export function CatalogExplorer({
           }}
         >
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Hamburger Options Trigger (all breakpoints) */}
+            {/* Prominent Hamburger Options Trigger (all breakpoints) */}
             <button
               type="button"
               data-sound="none"
               onClick={() => toggleDrawer(true)}
               aria-expanded={drawerOpen}
               aria-controls="catalog-filter-drawer"
-              className="ct-btn h-9 px-3.5 rounded-xl border inline-flex items-center gap-2 text-xs font-bold shadow-xs"
+              className="ct-btn h-12 px-5 rounded-xl inline-flex items-center gap-2.5 text-sm font-extrabold text-white shadow-md transition-transform hover:scale-[1.01] shrink-0"
               style={{
-                backgroundColor:
-                  activeFiltersCount > 0
-                    ? "var(--accent-cyan-soft)"
-                    : "var(--bg-chassis)",
-                borderColor:
-                  activeFiltersCount > 0
-                    ? "var(--border-strong)"
-                    : "var(--border-subtle)",
-                color:
-                  activeFiltersCount > 0
-                    ? "var(--accent-cyan)"
-                    : "var(--text-primary)",
+                background: "linear-gradient(90deg, #0284C7 0%, #00B4D8 100%)",
               }}
             >
-              <Menu className="w-4 h-4 shrink-0" />
+              <Menu className="w-5 h-5 shrink-0" />
               <span>Categorías y Filtros</span>
               {activeFiltersCount > 0 && (
-                <span
-                  className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold"
-                  style={{
-                    backgroundColor: "var(--accent-cyan)",
-                    color: "var(--accent-cyan-ink)",
-                  }}
-                >
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold bg-white text-[#031942]">
                   {activeFiltersCount}
                 </span>
               )}
             </button>
 
             {/* Direct Quick Category Select (keeps E2E getByLabel("Categoría") instantaneous) */}
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex items-center gap-2 text-sm">
               <label
                 htmlFor="cat-select"
-                className="font-semibold hidden sm:inline"
+                className="font-semibold text-xs hidden sm:inline"
                 style={{ color: "var(--text-muted)" }}
               >
                 Categoría
@@ -292,7 +275,7 @@ export function CatalogExplorer({
                   playClick();
                   setCategory(e.target.value);
                 }}
-                className="h-9 px-2.5 rounded-xl border text-xs font-medium"
+                className="h-11 px-3.5 rounded-xl border text-sm font-semibold"
                 style={{
                   backgroundColor: "var(--bg-chassis)",
                   borderColor: "var(--border-subtle)",
@@ -308,15 +291,40 @@ export function CatalogExplorer({
               </select>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="hidden sm:inline" style={{ color: "var(--text-muted)" }}>
+            {/* Quick Brand Select */}
+            <select
+              aria-label="Filtrar por marca"
+              value={brand}
+              onChange={(e) => {
+                playClick();
+                setBrand(e.target.value);
+              }}
+              className="h-11 px-3.5 rounded-xl border text-sm font-medium hidden md:block"
+              style={{
+                backgroundColor: "var(--bg-chassis)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+            >
+              <option value="">Todas las marcas</option>
+              {brands.map((b) => (
+                <option key={b.slug} value={b.slug}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 ml-auto">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-xs font-semibold hidden sm:inline" style={{ color: "var(--text-muted)" }}>
                 Orden:
               </span>
               <select
                 aria-label="Ordenar productos"
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
-                className="h-9 px-2.5 rounded-xl border text-xs font-medium"
+                className="h-11 px-3.5 rounded-xl border text-sm font-medium"
                 style={{
                   backgroundColor: "var(--bg-chassis)",
                   borderColor: "var(--border-subtle)",
@@ -334,7 +342,7 @@ export function CatalogExplorer({
                 type="button"
                 data-sound={blackFridayOnly ? "toggleOff" : "toggleOn"}
                 onClick={() => setBlackFridayOnly((v) => !v)}
-                className="ct-btn h-9 px-3 rounded-full border text-xs font-bold inline-flex items-center gap-1.5"
+                className="ct-btn h-11 px-4 rounded-xl border text-sm font-extrabold inline-flex items-center gap-1.5"
                 style={
                   blackFridayOnly
                     ? {
@@ -349,28 +357,36 @@ export function CatalogExplorer({
                       }
                 }
               >
-                <Flame className="w-3.5 h-3.5" />
+                <Flame className="w-4 h-4" />
                 Black Friday ({blackFridayCount})
               </button>
             )}
-          </div>
 
-          <div className="flex items-center gap-2 ml-auto">
+            <span
+              className="hidden sm:inline-flex h-11 px-3.5 rounded-xl border items-center text-xs font-mono font-bold"
+              style={{
+                backgroundColor: "var(--bg-chassis)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-secondary)",
+              }}
+            >
+              {filtered.length} de {initialProducts.length}
+            </span>
+
             {activeFiltersCount > 0 && (
-              <>
-                <span className="text-xs font-mono" style={{ color: "var(--text-muted)" }}>
-                  {filtered.length} de {initialProducts.length} mostrados
-                </span>
-                <button
-                  type="button"
-                  data-sound="close"
-                  onClick={resetAll}
-                  className="text-xs hover:underline flex items-center gap-1 font-semibold"
-                  style={{ color: "var(--accent-cyan)" }}
-                >
-                  <RotateCcw className="w-3 h-3" /> Restablecer
-                </button>
-              </>
+              <button
+                type="button"
+                data-sound="close"
+                onClick={resetAll}
+                className="ct-btn h-11 px-3.5 rounded-xl border text-xs font-bold flex items-center gap-1.5"
+                style={{
+                  backgroundColor: "var(--accent-cyan-soft)",
+                  borderColor: "var(--border-strong)",
+                  color: "var(--accent-cyan)",
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Restablecer
+              </button>
             )}
           </div>
         </div>

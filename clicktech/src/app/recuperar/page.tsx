@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Lock, Mail, ShieldAlert } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
+import { useUISound } from "@/hooks/useUISound";
+import { AuthPortalShell } from "@/components/auth/AuthPortalShell";
 
 export default function RecuperarPage() {
   const router = useRouter();
   const { notify } = useStore();
+  const { playTransition, playSuccess, playError } = useUISound();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -26,10 +30,12 @@ export default function RecuperarPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        playError();
         notify(data.error ?? "Error solicitando código.", "error");
         return;
       }
       if (data.devPreviewCode) setDevPreviewCode(data.devPreviewCode);
+      playTransition();
       notify(data.message, "info");
       setStep(2);
     } finally {
@@ -48,9 +54,11 @@ export default function RecuperarPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        playError();
         notify(data.error ?? "Código inválido.", "error");
         return;
       }
+      playSuccess();
       notify(data.message, "success");
       router.push("/login");
     } finally {
@@ -58,113 +66,137 @@ export default function RecuperarPage() {
     }
   }
 
-  return (
-    <div className="max-w-md mx-auto px-4 py-12 space-y-6">
-      <div className="text-center space-y-2">
-        <h1 className="font-display text-2xl font-bold flex items-center justify-center gap-2">
-          <KeyRound className="w-6 h-6" style={{ color: "var(--accent-cyan)" }} />
-          Recuperar Acceso
-        </h1>
-        <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-          En entorno local sin servidor SMTP configurado, se utiliza el adaptador de desarrollo documentado.
-        </p>
-      </div>
+  const inputClass =
+    "w-full h-11 pl-10 pr-3.5 rounded-xl border border-white/40 bg-white/95 text-slate-900 placeholder:text-slate-400 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-300/80 transition-all";
 
+  return (
+    <AuthPortalShell
+      mode="client"
+      badge="Recuperación"
+      title="Recuperar Acceso"
+      subtitle="En entorno local sin servidor SMTP configurado, se utiliza el adaptador de desarrollo documentado."
+      footer={
+        <p className="text-xs text-center text-white/85">
+          ¿Recordaste tu clave?{" "}
+          <Link
+            href="/login"
+            className="font-bold text-white underline underline-offset-4 decoration-white/60 hover:decoration-white"
+          >
+            Volver al inicio de sesión
+          </Link>
+        </p>
+      }
+    >
       {step === 1 ? (
-        <form
-          onSubmit={requestCode}
-          className="rounded-2xl border p-6 space-y-4"
-          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-        >
+        <form onSubmit={requestCode} className="space-y-4">
           <div>
-            <label htmlFor="rec-email" className="block text-xs font-medium mb-1">
+            <label
+              htmlFor="rec-email"
+              className="block text-xs font-semibold text-white/90 mb-1.5"
+            >
               Correo electrónico registrado
             </label>
-            <input
-              id="rec-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-11 px-3 rounded-lg border text-sm"
-              style={{
-                backgroundColor: "var(--bg-chassis)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
-              }}
-            />
+            <div className="relative">
+              <Mail
+                aria-hidden="true"
+                className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                id="rec-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tucorreo@gmail.com"
+                className={inputClass}
+              />
+            </div>
           </div>
           <button
             type="submit"
             disabled={busy}
-            className="ct-btn w-full h-11 rounded-lg text-sm font-semibold"
-            style={{ backgroundColor: "var(--accent-cyan)", color: "var(--accent-cyan-ink)" }}
+            data-sound="none"
+            className="ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-[#051B47] hover:bg-[#082969] text-white border border-white/15 shadow-[0_12px_28px_rgba(2,14,44,0.45)] transition-all cursor-pointer disabled:opacity-60"
           >
+            <KeyRound className="w-4 h-4" />
             {busy ? "Generando código..." : "Solicitar recuperación"}
           </button>
         </form>
       ) : (
-        <form
-          onSubmit={resetPassword}
-          className="rounded-2xl border p-6 space-y-4"
-          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-        >
+        <form onSubmit={resetPassword} className="space-y-4">
           {devPreviewCode && (
-            <div
-              className="rounded-lg border p-3 text-xs"
-              style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--status-warn)" }}
-            >
-              <strong>Adaptador local de desarrollo (sin correo real enviado):</strong> código temporal{" "}
-              <code>{devPreviewCode}</code>
+            <div className="rounded-xl border border-amber-300/50 bg-amber-950/60 p-3 text-xs text-amber-100 flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+              <div>
+                <strong>Adaptador local de desarrollo (sin correo real enviado):</strong>{" "}
+                código temporal{" "}
+                <code className="px-1.5 py-0.5 rounded bg-black/40 font-bold text-amber-200">
+                  {devPreviewCode}
+                </code>
+              </div>
             </div>
           )}
+
           <div>
-            <label htmlFor="rec-code" className="block text-xs font-medium mb-1">
+            <label
+              htmlFor="rec-code"
+              className="block text-xs font-semibold text-white/90 mb-1.5"
+            >
               Código de verificación
             </label>
-            <input
-              id="rec-code"
-              type="text"
-              required
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="w-full h-11 px-3 rounded-lg border text-sm"
-              style={{
-                backgroundColor: "var(--bg-chassis)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
-              }}
-            />
+            <div className="relative">
+              <KeyRound
+                aria-hidden="true"
+                className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                id="rec-code"
+                type="text"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Ingresa el código temporal"
+                className={inputClass}
+              />
+            </div>
           </div>
+
           <div>
-            <label htmlFor="rec-new-pass" className="block text-xs font-medium mb-1">
+            <label
+              htmlFor="rec-new-pass"
+              className="block text-xs font-semibold text-white/90 mb-1.5"
+            >
               Nueva contraseña (mínimo 8 caracteres)
             </label>
-            <input
-              id="rec-new-pass"
-              type="password"
-              minLength={8}
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full h-11 px-3 rounded-lg border text-sm"
-              style={{
-                backgroundColor: "var(--bg-chassis)",
-                borderColor: "var(--border-subtle)",
-                color: "var(--text-primary)",
-              }}
-            />
+            <div className="relative">
+              <Lock
+                aria-hidden="true"
+                className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                id="rec-new-pass"
+                type="password"
+                minLength={8}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Mínimo 8 caracteres"
+                className={inputClass}
+              />
+            </div>
           </div>
+
           <button
             type="submit"
             disabled={busy}
-            className="ct-btn w-full h-11 rounded-lg text-sm font-semibold"
-            style={{ backgroundColor: "var(--accent-cyan)", color: "var(--accent-cyan-ink)" }}
+            data-sound="none"
+            className="ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-[#051B47] hover:bg-[#082969] text-white border border-white/15 shadow-[0_12px_28px_rgba(2,14,44,0.45)] transition-all cursor-pointer disabled:opacity-60"
           >
+            <KeyRound className="w-4 h-4" />
             {busy ? "Actualizando..." : "Guardar nueva contraseña"}
           </button>
         </form>
       )}
-    </div>
+    </AuthPortalShell>
   );
 }

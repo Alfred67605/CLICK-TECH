@@ -6,10 +6,10 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div
-          className="w-full min-h-[calc(100vh-4.5rem)] flex items-center justify-center px-4"
-          style={{ backgroundColor: "#EAF2FF" }}
+          className="w-full min-h-screen flex items-center justify-center px-4"
+          style={{ backgroundColor: "#07162B" }}
         >
-          <div className="w-full max-w-6xl h-[540px] rounded-[32px] border border-white/80 bg-white/60 animate-pulse" />
+          <div className="w-full max-w-[440px] h-[460px] rounded-[26px] border border-cyan-400/35 bg-[#061B38]/70 animate-pulse" />
         </div>
       }
     >

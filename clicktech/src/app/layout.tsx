@@ -6,6 +6,7 @@ import { getPublicBusinessSettings } from "@/lib/domain/business-config";
 import { StoreProvider } from "@/components/providers/StoreProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { StoreChromeGuard } from "@/components/layout/StoreChromeGuard";
 import { ClickTechChatBot } from "@/components/chat/ClickTechChatBot";
 
 const orbitron = Orbitron({
@@ -73,12 +74,16 @@ export default async function RootLayout({
     >
       <body className="min-h-screen flex flex-col">
         <StoreProvider>
-          <SiteHeader initialUser={initialUser} />
+          <StoreChromeGuard>
+            <SiteHeader initialUser={initialUser} />
+          </StoreChromeGuard>
           <main id="main-content" className="flex-1">
             {children}
           </main>
-          <SiteFooter settings={settings} />
-          <ClickTechChatBot />
+          <StoreChromeGuard>
+            <SiteFooter settings={settings} />
+            <ClickTechChatBot />
+          </StoreChromeGuard>
         </StoreProvider>
       </body>
     </html>

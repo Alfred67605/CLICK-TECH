@@ -3,184 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyRound, Lock, Mail, ShieldAlert } from "lucide-react";
+import { ArrowLeft, KeyRound, Lock, Mail, ShieldAlert } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { useUISound } from "@/hooks/useUISound";
-import { AuthPortalShell, useAuthSurface } from "@/components/auth/AuthPortalShell";
-
-function RecuperarForm({
-  step,
-  email,
-  setEmail,
-  code,
-  setCode,
-  newPassword,
-  setNewPassword,
-  devPreviewCode,
-  busy,
-  onRequestCode,
-  onResetPassword,
-}: {
-  step: 1 | 2;
-  email: string;
-  setEmail: (v: string) => void;
-  code: string;
-  setCode: (v: string) => void;
-  newPassword: string;
-  setNewPassword: (v: string) => void;
-  devPreviewCode: string | null;
-  busy: boolean;
-  onRequestCode: (e: React.FormEvent) => Promise<void>;
-  onResetPassword: (e: React.FormEvent) => Promise<void>;
-}) {
-  const { surface } = useAuthSurface();
-  const isLight = surface === "light";
-
-  const labelClass = `block text-xs font-semibold mb-1.5 ${
-    isLight ? "text-slate-700" : "text-white/90"
-  }`;
-
-  const inputClass = isLight
-    ? "w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200/95 bg-white text-slate-900 placeholder:text-slate-400 text-sm shadow-sm focus:outline-none focus:border-[#0052CC] focus:ring-2 focus:ring-sky-400/30 transition-all"
-    : "w-full h-11 pl-10 pr-3.5 rounded-xl border border-white/40 bg-white/95 text-slate-900 placeholder:text-slate-400 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-300/80 transition-all";
-
-  const btnClass = `ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 ${
-    isLight
-      ? "bg-gradient-to-r from-[#0046B8] via-[#0062E3] to-[#0094FF] hover:brightness-105 text-white shadow-[0_12px_28px_rgba(0,82,204,0.3)]"
-      : "bg-[#051B47] hover:bg-[#082969] text-white border border-white/15 shadow-[0_12px_28px_rgba(2,14,44,0.45)]"
-  }`;
-
-  if (step === 1) {
-    return (
-      <form onSubmit={onRequestCode} className="space-y-4">
-        <div>
-          <label htmlFor="rec-email" className={labelClass}>
-            Correo electrónico registrado
-          </label>
-          <div className="relative">
-            <Mail
-              aria-hidden="true"
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            />
-            <input
-              id="rec-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tucorreo@gmail.com"
-              className={inputClass}
-            />
-          </div>
-        </div>
-        <button type="submit" disabled={busy} data-sound="none" className={btnClass}>
-          <KeyRound className="w-4 h-4" />
-          {busy ? "Generando código..." : "Solicitar recuperación"}
-        </button>
-      </form>
-    );
-  }
-
-  return (
-    <form onSubmit={onResetPassword} className="space-y-4">
-      {devPreviewCode && (
-        <div
-          className={`rounded-xl border p-3 text-xs flex items-start gap-2 ${
-            isLight
-              ? "border-amber-300 bg-amber-50 text-amber-900"
-              : "border-amber-300/50 bg-amber-950/60 text-amber-100"
-          }`}
-        >
-          <ShieldAlert
-            className={`w-4 h-4 shrink-0 mt-0.5 ${
-              isLight ? "text-amber-600" : "text-amber-300"
-            }`}
-          />
-          <div>
-            <strong>Adaptador local de desarrollo (sin correo real enviado):</strong>{" "}
-            código temporal{" "}
-            <code
-              className={`px-1.5 py-0.5 rounded font-bold ${
-                isLight ? "bg-amber-200/80 text-amber-950" : "bg-black/40 text-amber-200"
-              }`}
-            >
-              {devPreviewCode}
-            </code>
-          </div>
-        </div>
-      )}
-
-      <div>
-        <label htmlFor="rec-code" className={labelClass}>
-          Código de verificación
-        </label>
-        <div className="relative">
-          <KeyRound
-            aria-hidden="true"
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            id="rec-code"
-            type="text"
-            required
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="Ingresa el código temporal"
-            className={inputClass}
-          />
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="rec-new-pass" className={labelClass}>
-          Nueva contraseña (mínimo 8 caracteres)
-        </label>
-        <div className="relative">
-          <Lock
-            aria-hidden="true"
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            id="rec-new-pass"
-            type="password"
-            minLength={8}
-            required
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Mínimo 8 caracteres"
-            className={inputClass}
-          />
-        </div>
-      </div>
-
-      <button type="submit" disabled={busy} data-sound="none" className={btnClass}>
-        <KeyRound className="w-4 h-4" />
-        {busy ? "Actualizando..." : "Guardar nueva contraseña"}
-      </button>
-    </form>
-  );
-}
-
-function RecuperarFooter() {
-  const { surface } = useAuthSurface();
-  const isLight = surface === "light";
-
-  return (
-    <p className={`text-xs text-center ${isLight ? "text-slate-600" : "text-white/85"}`}>
-      ¿Recordaste tu clave?{" "}
-      <Link
-        href="/login"
-        className={`font-bold underline underline-offset-4 ${
-          isLight
-            ? "text-[#0052CC] decoration-[#0052CC]/50 hover:decoration-[#0052CC]"
-            : "text-white decoration-white/60 hover:decoration-white"
-        }`}
-      >
-        Volver al inicio de sesión
-      </Link>
-    </p>
-  );
-}
+import { AuthPortalShell } from "@/components/auth/AuthPortalShell";
 
 export default function RecuperarPage() {
   const router = useRouter();
@@ -240,27 +66,136 @@ export default function RecuperarPage() {
     }
   }
 
+  const inputClass =
+    "w-full h-11 pl-10 pr-3.5 rounded-xl border border-white/45 bg-slate-950/35 text-white placeholder:text-slate-300/75 text-sm focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all";
+
   return (
     <AuthPortalShell
       mode="client"
-      badge="Recuperación"
-      title="Recuperar Acceso"
+      title="Recuperar acceso"
       subtitle="En entorno local sin servidor SMTP configurado, se utiliza el adaptador de desarrollo documentado."
-      footer={<RecuperarFooter />}
+      footer={
+        <div className="space-y-2 text-center">
+          <p className="text-xs text-white/85">
+            ¿Recordaste tu clave?{" "}
+            <Link
+              href="/login"
+              className="font-bold text-[#00E5FF] hover:underline underline-offset-4"
+            >
+              Volver al inicio de sesión
+            </Link>
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-white/70 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-3 h-3" />
+            Volver a la tienda
+          </Link>
+        </div>
+      }
     >
-      <RecuperarForm
-        step={step}
-        email={email}
-        setEmail={setEmail}
-        code={code}
-        setCode={setCode}
-        newPassword={newPassword}
-        setNewPassword={setNewPassword}
-        devPreviewCode={devPreviewCode}
-        busy={busy}
-        onRequestCode={requestCode}
-        onResetPassword={resetPassword}
-      />
+      {step === 1 ? (
+        <form onSubmit={requestCode} className="space-y-4">
+          <div>
+            <label htmlFor="rec-email" className="block text-xs font-semibold text-white/95 mb-1.5">
+              Correo electrónico registrado
+            </label>
+            <div className="relative">
+              <Mail
+                aria-hidden="true"
+                className="w-4 h-4 text-white/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                id="rec-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Ingresa tu correo electrónico"
+                className={inputClass}
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={busy}
+            data-sound="none"
+            className="ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-[#00E5FF] via-[#2563EB] to-[#A855F7] hover:brightness-110 text-white shadow-[0_10px_30px_rgba(0,229,255,0.3)] transition-all cursor-pointer disabled:opacity-60"
+          >
+            <KeyRound className="w-4 h-4" />
+            {busy ? "Generando código..." : "Solicitar recuperación"}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={resetPassword} className="space-y-4">
+          {devPreviewCode && (
+            <div className="rounded-xl border border-amber-300/50 bg-amber-950/60 p-3 text-xs text-amber-100 flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+              <div>
+                <strong>Adaptador local de desarrollo (sin correo real enviado):</strong>{" "}
+                código temporal{" "}
+                <code className="px-1.5 py-0.5 rounded bg-black/40 font-bold text-amber-200">
+                  {devPreviewCode}
+                </code>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="rec-code" className="block text-xs font-semibold text-white/95 mb-1.5">
+              Código de verificación
+            </label>
+            <div className="relative">
+              <KeyRound
+                aria-hidden="true"
+                className="w-4 h-4 text-white/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                id="rec-code"
+                type="text"
+                required
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="Ingresa el código temporal"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="rec-new-pass" className="block text-xs font-semibold text-white/95 mb-1.5">
+              Nueva contraseña (mínimo 8 caracteres)
+            </label>
+            <div className="relative">
+              <Lock
+                aria-hidden="true"
+                className="w-4 h-4 text-white/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              />
+              <input
+                id="rec-new-pass"
+                type="password"
+                minLength={8}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Mínimo 8 caracteres"
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={busy}
+            data-sound="none"
+            className="ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-[#00E5FF] via-[#2563EB] to-[#A855F7] hover:brightness-110 text-white shadow-[0_10px_30px_rgba(0,229,255,0.3)] transition-all cursor-pointer disabled:opacity-60"
+          >
+            <KeyRound className="w-4 h-4" />
+            {busy ? "Actualizando..." : "Guardar nueva contraseña"}
+          </button>
+        </form>
+      )}
     </AuthPortalShell>
   );
 }

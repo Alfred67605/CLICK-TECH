@@ -3,190 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Lock, Mail, Phone, User, UserPlus } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Lock, Mail, Phone, User, UserPlus } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { useUISound } from "@/hooks/useUISound";
-import { AuthPortalShell, useAuthSurface } from "@/components/auth/AuthPortalShell";
-
-function RegistroForm({
-  name,
-  setName,
-  email,
-  setEmail,
-  phone,
-  setPhone,
-  password,
-  setPassword,
-  showPassword,
-  setShowPassword,
-  submitting,
-  onSubmit,
-}: {
-  name: string;
-  setName: (v: string) => void;
-  email: string;
-  setEmail: (v: string) => void;
-  phone: string;
-  setPhone: (v: string) => void;
-  password: string;
-  setPassword: (v: string) => void;
-  showPassword: boolean;
-  setShowPassword: React.Dispatch<React.SetStateAction<boolean>>;
-  submitting: boolean;
-  onSubmit: (e: React.FormEvent) => Promise<void>;
-}) {
-  const { surface } = useAuthSurface();
-  const { playClick } = useUISound();
-  const isLight = surface === "light";
-
-  const labelClass = `block text-xs font-semibold mb-1 ${
-    isLight ? "text-slate-700" : "text-white/90"
-  }`;
-
-  const inputClass = isLight
-    ? "w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200/95 bg-white text-slate-900 placeholder:text-slate-400 text-sm shadow-sm focus:outline-none focus:border-[#0052CC] focus:ring-2 focus:ring-sky-400/30 transition-all"
-    : "w-full h-11 pl-10 pr-3.5 rounded-xl border border-white/40 bg-white/95 text-slate-900 placeholder:text-slate-400 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-300/80 transition-all";
-
-  return (
-    <form onSubmit={onSubmit} className="space-y-3.5">
-      <div>
-        <label htmlFor="reg-name" className={labelClass}>
-          Nombre completo
-        </label>
-        <div className="relative">
-          <User
-            aria-hidden="true"
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            id="reg-name"
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Ej. Andrea Mamani"
-            className={inputClass}
-          />
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="reg-email" className={labelClass}>
-          Correo electrónico
-        </label>
-        <div className="relative">
-          <Mail
-            aria-hidden="true"
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            id="reg-email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="tucorreo@gmail.com"
-            className={inputClass}
-          />
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="reg-phone" className={labelClass}>
-          Teléfono / WhatsApp
-        </label>
-        <div className="relative">
-          <Phone
-            aria-hidden="true"
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            id="reg-phone"
-            type="text"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+591 7xxxxxxx"
-            className={inputClass}
-          />
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="reg-pass" className={labelClass}>
-          Contraseña (mínimo 8 caracteres)
-        </label>
-        <div className="relative">
-          <Lock
-            aria-hidden="true"
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          />
-          <input
-            id="reg-pass"
-            type={showPassword ? "text" : "password"}
-            minLength={8}
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Mínimo 8 caracteres"
-            className={`${inputClass} pr-10`}
-          />
-          <button
-            type="button"
-            data-sound="none"
-            onClick={() => {
-              playClick();
-              setShowPassword((prev) => !prev);
-            }}
-            aria-label={showPassword ? "Ocultar clave" : "Mostrar clave"}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-          >
-            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      <button
-        type="submit"
-        disabled={submitting}
-        data-sound="none"
-        className={`ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 mt-1 ${
-          isLight
-            ? "bg-gradient-to-r from-[#0046B8] via-[#0062E3] to-[#0094FF] hover:brightness-105 text-white shadow-[0_12px_28px_rgba(0,82,204,0.3)]"
-            : "bg-[#051B47] hover:bg-[#082969] text-white border border-white/15 shadow-[0_12px_28px_rgba(2,14,44,0.45)]"
-        }`}
-      >
-        <UserPlus className="w-4 h-4" />
-        {submitting ? "Registrando..." : "Registrarme"}
-      </button>
-    </form>
-  );
-}
-
-function RegistroFooter() {
-  const { surface } = useAuthSurface();
-  const isLight = surface === "light";
-
-  return (
-    <p className={`text-xs text-center ${isLight ? "text-slate-600" : "text-white/85"}`}>
-      ¿Ya tienes cuenta?{" "}
-      <Link
-        href="/login"
-        className={`font-bold underline underline-offset-4 ${
-          isLight
-            ? "text-[#0052CC] decoration-[#0052CC]/50 hover:decoration-[#0052CC]"
-            : "text-white decoration-white/60 hover:decoration-white"
-        }`}
-      >
-        Inicia sesión
-      </Link>
-    </p>
-  );
-}
+import { AuthPortalShell } from "@/components/auth/AuthPortalShell";
 
 export default function RegistroPage() {
   const router = useRouter();
   const { notify } = useStore();
-  const { playSuccess, playError } = useUISound();
+  const { playClick, playSuccess, playError } = useUISound();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -218,28 +43,147 @@ export default function RegistroPage() {
     }
   }
 
+  const inputClass =
+    "w-full h-11 pl-10 pr-3.5 rounded-xl border border-white/45 bg-slate-950/35 text-white placeholder:text-slate-300/75 text-sm focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all";
+
   return (
     <AuthPortalShell
       mode="client"
-      badge="Registro Gratis"
-      title="Crear Cuenta"
-      subtitle="Guarda tus PCs armadas, consulta pedidos, aprueba cotizaciones y gestiona tus garantías."
-      footer={<RegistroFooter />}
+      title="Crear cuenta"
+      subtitle={
+        <>
+          Regístrate gratis en{" "}
+          <span className="font-bold text-[#00E5FF]">CLICKTECH</span> para guardar tus PCs y pedidos.
+        </>
+      }
+      footer={
+        <div className="space-y-2 text-center">
+          <p className="text-xs text-white/85">
+            ¿Ya tienes cuenta?{" "}
+            <Link
+              href="/login"
+              className="font-bold text-[#00E5FF] hover:underline underline-offset-4"
+            >
+              Inicia sesión
+            </Link>
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-white/70 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-3 h-3" />
+            Volver a la tienda
+          </Link>
+        </div>
+      }
     >
-      <RegistroForm
-        name={name}
-        setName={setName}
-        email={email}
-        setEmail={setEmail}
-        phone={phone}
-        setPhone={setPhone}
-        password={password}
-        setPassword={setPassword}
-        showPassword={showPassword}
-        setShowPassword={setShowPassword}
-        submitting={submitting}
-        onSubmit={handleSubmit}
-      />
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div>
+          <label htmlFor="reg-name" className="block text-xs font-semibold text-white/95 mb-1">
+            Nombre completo
+          </label>
+          <div className="relative">
+            <User
+              aria-hidden="true"
+              className="w-4 h-4 text-white/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <input
+              id="reg-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ej. Andrea Mamani"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="reg-email" className="block text-xs font-semibold text-white/95 mb-1">
+            Correo electrónico
+          </label>
+          <div className="relative">
+            <Mail
+              aria-hidden="true"
+              className="w-4 h-4 text-white/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <input
+              id="reg-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Ingresa tu correo electrónico"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="reg-phone" className="block text-xs font-semibold text-white/95 mb-1">
+            Teléfono / WhatsApp
+          </label>
+          <div className="relative">
+            <Phone
+              aria-hidden="true"
+              className="w-4 h-4 text-white/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <input
+              id="reg-phone"
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+591 7xxxxxxx"
+              className={inputClass}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="reg-pass" className="block text-xs font-semibold text-white/95 mb-1">
+            Contraseña (mínimo 8 caracteres)
+          </label>
+          <div className="relative">
+            <Lock
+              aria-hidden="true"
+              className="w-4 h-4 text-white/75 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <input
+              id="reg-pass"
+              type={showPassword ? "text" : "password"}
+              minLength={8}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Mínimo 8 caracteres"
+              className={`${inputClass} pr-10`}
+            />
+            <button
+              type="button"
+              data-sound="none"
+              onClick={() => {
+                playClick();
+                setShowPassword((prev) => !prev);
+              }}
+              aria-label={showPassword ? "Ocultar clave" : "Mostrar clave"}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          data-sound="none"
+          className="ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-[#00E5FF] via-[#2563EB] to-[#A855F7] hover:brightness-110 text-white shadow-[0_10px_30px_rgba(0,229,255,0.3)] transition-all cursor-pointer disabled:opacity-60 mt-1"
+        >
+          <UserPlus className="w-4 h-4" />
+          {submitting ? "Registrando..." : "Registrarme"}
+        </button>
+      </form>
     </AuthPortalShell>
   );
 }

@@ -1,150 +1,89 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { Cpu, MapPin, Moon, ShieldCheck, Sparkles, Sun, Truck } from "lucide-react";
-import { useUISound } from "@/hooks/useUISound";
 
 gsap.registerPlugin(useGSAP);
 
 export type AuthPortalMode = "client" | "admin";
-export type AuthSurface = "light" | "dark";
-
-interface AuthSurfaceContextValue {
-  surface: AuthSurface;
-  mode: AuthPortalMode;
-}
-
-const AuthSurfaceContext = createContext<AuthSurfaceContextValue>({
-  surface: "light",
-  mode: "client",
-});
-
-export function useAuthSurface() {
-  return useContext(AuthSurfaceContext);
-}
-
-interface ShowcaseSlide {
-  id: string;
-  badge: string;
-  title: string;
-  subtitle: string;
-  image: string;
-  specs: string[];
-}
-
-const CLIENT_SLIDES: ShowcaseSlide[] = [
-  {
-    id: "pc-equilibrada",
-    badge: "Más vendida",
-    title: "PC Gamer Equilibrada",
-    subtitle: "Lista para 1080p/1440p Ultra con ensamblaje y garantía en Potosí.",
-    image: "/images/products/ct-pc-equilibrada.webp",
-    specs: ["Ryzen 5 5600", "RTX 4060 8GB", "16GB DDR4"],
-  },
-  {
-    id: "pc-estudio",
-    badge: "Trabajo & Diseño",
-    title: "PC Workstation Estudio",
-    subtitle: "Flujo continuo para arquitectura, edición, ingeniería y oficina.",
-    image: "/images/products/ct-pc-estudio.webp",
-    specs: ["Alto Rendimiento", "SSD NVMe 1TB", "Silenciosa"],
-  },
-  {
-    id: "lap-nitro",
-    badge: "Portátil Pro",
-    title: "Laptop Gamer Nitro V15",
-    subtitle: "Potencia dedicada RTX lista para despacho inmediato o recojo.",
-    image: "/images/products/ct-lap-nitro-v15.webp",
-    specs: ["RTX 4060", "144Hz FHD", "Stock Potosí"],
-  },
-  {
-    id: "gpu-4070s",
-    badge: "Gráfica Pro",
-    title: "RTX 4070 Super Dual",
-    subtitle: "Upgrade gráfico verificado con compatibilidad y soporte local.",
-    image: "/images/products/ct-gpu-rtx4070s-dual.webp",
-    specs: ["12GB GDDR6X", "DLSS 3.5", "Garantía Local"],
-  },
-];
-
-const ADMIN_SLIDES: ShowcaseSlide[] = [
-  {
-    id: "admin-armados",
-    badge: "Inventario Real",
-    title: "Gestión de Equipos & Armados",
-    subtitle: "Control de stock en tienda central, reservas de 30m y movimientos kardex.",
-    image: "/images/products/ct-pc-estudio.webp",
-    specs: ["Stock Calle Oruro", "Reservas 30m", "Kardex"],
-  },
-  {
-    id: "admin-pedidos",
-    badge: "Pedidos & QR",
-    title: "Monitores & Periféricos",
-    subtitle: "Validación de comprobantes QR, rutas Potosí y envíos nacionales.",
-    image: "/images/products/ct-mon-odyssey-g5.webp",
-    specs: ["Comprobantes", "Despacho Potosí", "Nacional"],
-  },
-  {
-    id: "admin-taller",
-    badge: "Servicio Técnico",
-    title: "Componentes & Taller",
-    subtitle: "Cotizaciones por versión, seguimiento transparente y auditoría.",
-    image: "/images/products/ct-cpu-r5-7600.webp",
-    specs: ["Cotizaciones", "Garantías", "Auditoría"],
-  },
-];
 
 interface AuthPortalShellProps {
   mode: AuthPortalMode;
   title: string;
-  subtitle: string;
-  badge?: string;
-  maxWidthClass?: string;
-  surface?: AuthSurface;
-  onToggleSurface?: () => void;
+  subtitle?: React.ReactNode;
   headerExtra?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
 
+function FacebookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+      <path d="M13.5 21v-7.6h2.55l.38-2.95H13.5V8.57c0-.85.24-1.43 1.46-1.43h1.56V4.5c-.27-.04-1.2-.12-2.28-.12-2.25 0-3.8 1.38-3.8 3.91v2.16H7.88v2.95h2.56V21h3.06Z" />
+    </svg>
+  );
+}
+
+function TwitterXIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+      <path d="M21.5 6.6c-.7.3-1.45.52-2.24.61.81-.48 1.43-1.25 1.72-2.16-.75.45-1.59.77-2.48.95a3.91 3.91 0 0 0-6.66 3.56A11.1 11.1 0 0 1 3.78 5.5a3.9 3.9 0 0 0 1.21 5.22c-.64-.02-1.25-.2-1.78-.49v.05a3.91 3.91 0 0 0 3.14 3.83c-.34.09-.7.14-1.07.14-.26 0-.52-.02-.77-.07a3.92 3.92 0 0 0 3.65 2.72A7.85 7.85 0 0 1 2.5 18.4 11.07 11.07 0 0 0 8.5 20.16c7.2 0 11.14-5.96 11.14-11.14 0-.17 0-.34-.01-.5.76-.55 1.43-1.24 1.87-1.92Z" />
+    </svg>
+  );
+}
+
+function InstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.3" cy="6.7" r="1" className="fill-current stroke-none" />
+    </svg>
+  );
+}
+
+function YouTubeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
+      <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8ZM10 15.2V8.8l5.2 3.2L10 15.2Z" />
+    </svg>
+  );
+}
+
+const SOCIAL_LINKS = [
+  {
+    name: "Facebook ClickTech",
+    href: "https://www.facebook.com",
+    Icon: FacebookIcon,
+  },
+  {
+    name: "Twitter ClickTech",
+    href: "https://x.com",
+    Icon: TwitterXIcon,
+  },
+  {
+    name: "Instagram ClickTech",
+    href: "https://www.instagram.com",
+    Icon: InstagramIcon,
+  },
+  {
+    name: "YouTube ClickTech",
+    href: "https://www.youtube.com",
+    Icon: YouTubeIcon,
+  },
+];
+
 export function AuthPortalShell({
   mode,
   title,
   subtitle,
-  badge,
-  maxWidthClass = "max-w-[445px]",
-  surface: controlledSurface,
-  onToggleSurface,
   headerExtra,
   children,
   footer,
 }: AuthPortalShellProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const { playClick } = useUISound();
-
-  const [internalSurface, setInternalSurface] = useState<AuthSurface>("light");
-  const [slideIndex, setSlideIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  const surface = controlledSurface ?? internalSurface;
-  const isLight = surface === "light";
   const isAdmin = mode === "admin";
-
-  const slides = isAdmin ? ADMIN_SLIDES : CLIENT_SLIDES;
-  const activeSlide = slides[slideIndex % slides.length];
-
-  useEffect(() => {
-    if (paused) return;
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % slides.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [paused, slides.length]);
 
   useGSAP(
     () => {
@@ -168,443 +107,113 @@ export function AuthPortalShell({
     { scope: cardRef, dependencies: [] }
   );
 
-  function handleToggleSurface() {
-    playClick();
-    if (onToggleSurface) {
-      onToggleSurface();
-    } else {
-      setInternalSurface((prev) => (prev === "light" ? "dark" : "light"));
-    }
-  }
-
   return (
-    <AuthSurfaceContext.Provider value={{ surface, mode }}>
-      <section
-        className="relative w-full min-h-[calc(100vh-4.5rem)] overflow-hidden flex items-center justify-center px-4 py-6 lg:py-8 transition-colors duration-500"
+    <section
+      className="relative min-h-screen w-full overflow-hidden flex items-center justify-center px-5 py-8 sm:px-8 lg:px-14"
+      style={{ backgroundColor: "#07162B" }}
+    >
+      {/* Photorealistic ClickTech Studio Scenes */}
+      <img
+        src="/images/auth/login-scene-client.webp"
+        alt=""
+        aria-hidden="true"
+        className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+          isAdmin ? "opacity-0" : "opacity-100"
+        }`}
+      />
+      <img
+        src="/images/auth/login-scene-admin.webp"
+        alt=""
+        aria-hidden="true"
+        className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+          isAdmin ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {/* Balanced edge-protection scrim keeping bright room highlights luminous */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
         style={{
-          backgroundColor: isLight
-            ? isAdmin
-              ? "#E6ECFF"
-              : "#EAF2FF"
-            : isAdmin
-            ? "#090418"
-            : "#003996",
+          background:
+            "linear-gradient(90deg, rgba(6, 18, 38, 0.72) 0%, rgba(7, 22, 43, 0.24) 48%, rgba(6, 18, 38, 0.52) 100%)",
         }}
-      >
-        {/* Full-bleed 4-layer studio wallpapers (bright daylight + deep cosmic/cobalt) */}
-        <img
-          src="/images/auth/login-bg-client-light.webp"
-          alt=""
-          aria-hidden="true"
-          className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-            isLight && !isAdmin ? "opacity-100" : "opacity-0"
-          }`}
-        />
-        <img
-          src="/images/auth/login-bg-admin-light.webp"
-          alt=""
-          aria-hidden="true"
-          className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-            isLight && isAdmin ? "opacity-100" : "opacity-0"
-          }`}
-        />
-        <img
-          src="/images/auth/login-bg-client.webp"
-          alt=""
-          aria-hidden="true"
-          className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-            !isLight && !isAdmin ? "opacity-100" : "opacity-0"
-          }`}
-        />
-        <img
-          src="/images/auth/login-bg-admin.webp"
-          alt=""
-          aria-hidden="true"
-          className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
-            !isLight && isAdmin ? "opacity-100" : "opacity-0"
-          }`}
-        />
+      />
 
-        {/* Ambient radial contrast wash */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-all duration-700"
-          style={{
-            background: isLight
-              ? isAdmin
-                ? "radial-gradient(circle at 35% 45%, rgba(255, 255, 255, 0.35) 0%, rgba(214, 224, 255, 0.42) 100%)"
-                : "radial-gradient(circle at 35% 45%, rgba(255, 255, 255, 0.3) 0%, rgba(208, 229, 255, 0.38) 100%)"
-              : isAdmin
-              ? "radial-gradient(circle at 50% 45%, rgba(16, 11, 44, 0.25) 0%, rgba(6, 3, 20, 0.72) 100%)"
-              : "radial-gradient(circle at 50% 45%, rgba(0, 66, 175, 0.14) 0%, rgba(0, 26, 84, 0.56) 100%)",
-          }}
-        />
-
-        {/* Outer Fused Showcase Frame */}
-        <div
-          className={`relative z-10 w-full max-w-6xl rounded-[32px] border p-4 sm:p-6 lg:p-9 transition-all duration-500 ${
-            isLight
-              ? isAdmin
-                ? "border-indigo-200/80 bg-white/55 backdrop-blur-xl shadow-[0_28px_90px_rgba(37,52,118,0.14)]"
-                : "border-white/90 bg-white/55 backdrop-blur-xl shadow-[0_28px_90px_rgba(12,62,158,0.14)]"
-              : isAdmin
-              ? "border-indigo-400/20 bg-[#0D0824]/35 backdrop-blur-md shadow-[0_32px_100px_rgba(4,2,20,0.65)]"
-              : "border-white/25 bg-[#002D7D]/25 backdrop-blur-md shadow-[0_32px_100px_rgba(0,18,66,0.45)]"
-          }`}
-        >
-          {/* Top-right ambiance toggle bar */}
-          <div className="flex items-center justify-between gap-3 mb-4 lg:mb-5">
-            <div
-              className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold border ${
-                isLight
-                  ? isAdmin
-                    ? "bg-indigo-50/90 border-indigo-200 text-indigo-800"
-                    : "bg-sky-50/95 border-sky-200 text-[#0046B8]"
-                  : "bg-white/10 border-white/20 text-white/90"
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>ClickTech Potosí · Calle Oruro</span>
+      {/* Clean Full-Viewport Split Container */}
+      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+        {/* LEFT COLUMN: Clean ClickTech Brand + Tagline + 4 Circular Social Icons */}
+        <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left space-y-4 lg:pb-16">
+          <div className="flex flex-col sm:flex-row lg:flex-col items-center lg:items-start gap-3">
+            <img
+              src="/brand/logo_trimmed.png"
+              alt="ClickTech"
+              className="h-14 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-[0_6px_26px_rgba(0,229,255,0.45)]"
+            />
+            <div className="font-display text-3xl sm:text-4xl lg:text-[44px] font-black tracking-wide leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
+              <span className="text-white">CLICK</span>
+              <span className="text-[#00E5FF]">TECH</span>
             </div>
-
-            <button
-              type="button"
-              data-sound="none"
-              onClick={handleToggleSurface}
-              aria-label={isLight ? "Cambiar a fondo oscuro" : "Cambiar a fondo claro"}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
-                isLight
-                  ? "bg-white/90 hover:bg-white border-slate-200 text-slate-700 shadow-sm"
-                  : "bg-white/15 hover:bg-white/25 border-white/25 text-white"
-              }`}
-            >
-              {isLight ? (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>Fondo Oscuro</span>
-                </>
-              ) : (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Fondo Claro</span>
-                </>
-              )}
-            </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-9 items-center">
-            {/* LEFT COLUMN: Real ClickTech PC & Hardware Showcase */}
-            <div
-              className="lg:col-span-6 space-y-4"
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-            >
-              {/* Compact Mobile Hardware Strip */}
-              <div
-                className={`lg:hidden flex items-center gap-3 p-3 rounded-2xl border ${
-                  isLight
-                    ? "bg-white/85 border-slate-200/80 text-slate-900 shadow-sm"
-                    : "bg-white/10 border-white/20 text-white"
-                }`}
+          <p className="text-sm sm:text-lg lg:text-xl font-medium text-white/95 max-w-sm leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+            {isAdmin
+              ? "Gestión y administración de la tienda"
+              : "Computadoras, componentes y tecnología a tu alcance"}
+          </p>
+
+          <div className="w-16 h-1 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#3B82F6] shadow-[0_0_16px_rgba(0,229,255,0.75)]" />
+
+          {/* 4 Crisp Circular Social Icons (matching user reference) */}
+          <div className="flex items-center gap-3 pt-1">
+            {SOCIAL_LINKS.map(({ name, href, Icon }) => (
+              <a
+                key={name}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={name}
+                title={name}
+                className="w-9 h-9 rounded-full bg-white text-slate-900 hover:bg-[#00E5FF] hover:text-slate-950 shadow-[0_6px_18px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 flex items-center justify-center"
               >
-                <div
-                  className={`w-16 h-16 rounded-xl flex items-center justify-center shrink-0 p-1.5 ${
-                    isLight ? "bg-sky-50" : "bg-white/10"
-                  }`}
-                >
-                  <img
-                    src={activeSlide.image}
-                    alt={activeSlide.title}
-                    className="w-full h-full object-contain drop-shadow"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span
-                    className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full mb-0.5 ${
-                      isLight
-                        ? isAdmin
-                          ? "bg-indigo-100 text-indigo-700"
-                          : "bg-sky-100 text-[#0052CC]"
-                        : "bg-cyan-400/20 text-cyan-200"
-                    }`}
-                  >
-                    {activeSlide.badge}
-                  </span>
-                  <p className="font-display text-sm font-bold truncate">
-                    {activeSlide.title}
-                  </p>
-                  <p
-                    className={`text-[11px] truncate ${
-                      isLight ? "text-slate-600" : "text-white/75"
-                    }`}
-                  >
-                    {activeSlide.specs.join(" · ")}
-                  </p>
-                </div>
-              </div>
+                <Icon />
+              </a>
+            ))}
+          </div>
+        </div>
 
-              {/* Desktop Full Showcase */}
-              <div className="hidden lg:block space-y-5">
-                <div className="space-y-2">
-                  <h2
-                    className={`font-display text-3xl xl:text-[34px] font-extrabold leading-tight tracking-tight ${
-                      isLight ? "text-slate-900" : "text-white"
-                    }`}
-                  >
-                    {isAdmin
-                      ? "Centro Operativo ClickTech"
-                      : "Potencia y tecnología a tu medida"}
-                  </h2>
-                  <p
-                    className={`text-sm leading-relaxed max-w-lg ${
-                      isLight ? "text-slate-600" : "text-white/80"
-                    }`}
-                  >
-                    {isAdmin
-                      ? "Supervisa pedidos, validación QR, inventario en tienda central y cotizaciones técnicas desde una sola consola."
-                      : "Armado profesional de PCs Gamer y Workstations con compatibilidad verificada, stock real en Potosí y envíos seguros a toda Bolivia."}
-                  </p>
-                </div>
+        {/* RIGHT COLUMN: Translucent Neon-Rim Glassmorphism Auth Card */}
+        <div className="lg:col-span-6 flex justify-center lg:justify-end">
+          <div
+            ref={cardRef}
+            className="w-full max-w-[440px] p-[1.5px] rounded-[26px] bg-gradient-to-br from-[#00E5FF] via-[#38BDF8]/80 to-[#A855F7] shadow-[0_0_45px_rgba(0,229,255,0.22),0_24px_65px_rgba(0,0,0,0.6)]"
+          >
+            <div className="w-full rounded-[24.5px] bg-[#061B38]/72 backdrop-blur-xl px-6 py-7 sm:px-8 sm:py-8 text-white">
+              {headerExtra && <div className="mb-5">{headerExtra}</div>}
 
-                {/* Elevated Bright/Studio Hardware Card */}
-                <div
-                  className={`relative rounded-[26px] border p-5 overflow-hidden transition-all duration-500 ${
-                    isLight
-                      ? isAdmin
-                        ? "bg-gradient-to-br from-white/95 via-[#F4F6FF]/95 to-[#E5EBFF]/95 border-indigo-200/80 shadow-[0_20px_50px_rgba(49,46,129,0.12)]"
-                        : "bg-gradient-to-br from-white/95 via-[#F3F8FF]/95 to-[#DFEDFF]/95 border-white shadow-[0_20px_50px_rgba(0,70,184,0.12)]"
-                      : isAdmin
-                      ? "bg-gradient-to-br from-[#16103A]/85 via-[#110C2E]/85 to-[#09061C]/90 border-cyan-400/25 shadow-[0_20px_50px_rgba(4,2,20,0.55)]"
-                      : "bg-gradient-to-br from-[#062C7A]/75 via-[#03205E]/80 to-[#021542]/85 border-white/25 shadow-[0_20px_50px_rgba(0,12,48,0.5)]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                        isLight
-                          ? isAdmin
-                            ? "bg-indigo-600 text-white"
-                            : "bg-[#0052CC] text-white"
-                          : "bg-cyan-400/20 text-cyan-200 border border-cyan-300/30"
-                      }`}
-                    >
-                      {activeSlide.badge}
-                    </span>
-                    <span
-                      className={`text-[11px] font-semibold tabular-nums ${
-                        isLight ? "text-slate-500" : "text-white/65"
-                      }`}
-                    >
-                      {(slideIndex % slides.length) + 1} / {slides.length}
-                    </span>
-                  </div>
-
-                  {/* Floating Cutout Image */}
-                  <div className="relative h-52 xl:h-56 flex items-center justify-center my-1">
-                    <div
-                      aria-hidden="true"
-                      className="absolute bottom-2 w-48 h-7 rounded-full blur-xl opacity-55"
-                      style={{
-                        background: isLight
-                          ? isAdmin
-                            ? "radial-gradient(circle, rgba(79,70,229,0.35), transparent 70%)"
-                            : "radial-gradient(circle, rgba(0,102,255,0.32), transparent 70%)"
-                          : "radial-gradient(circle, rgba(56,189,248,0.42), transparent 70%)",
-                      }}
-                    />
-                    <img
-                      src={activeSlide.image}
-                      alt={activeSlide.title}
-                      className="relative z-10 max-h-48 xl:max-h-52 w-auto object-contain drop-shadow-[0_18px_26px_rgba(15,23,42,0.28)] transition-all duration-500"
-                    />
-                  </div>
-
-                  {/* Caption & Spec Chips */}
-                  <div className="space-y-2.5 pt-2">
-                    <div>
-                      <h3
-                        className={`font-display text-lg font-extrabold ${
-                          isLight ? "text-slate-900" : "text-white"
-                        }`}
-                      >
-                        {activeSlide.title}
-                      </h3>
-                      <p
-                        className={`text-xs ${
-                          isLight ? "text-slate-600" : "text-white/75"
-                        }`}
-                      >
-                        {activeSlide.subtitle}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {activeSlide.specs.map((spec) => (
-                          <span
-                            key={spec}
-                            className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border ${
-                              isLight
-                                ? "bg-white/95 border-slate-200/90 text-slate-700"
-                                : "bg-white/10 border-white/15 text-white/90"
-                            }`}
-                          >
-                            {spec}
-                          </span>
-                        ))}
-                      </div>
-
-                      {/* Slide Switcher Dots */}
-                      <div className="flex items-center gap-1.5">
-                        {slides.map((s, idx) => {
-                          const active = idx === slideIndex % slides.length;
-                          return (
-                            <button
-                              key={s.id}
-                              type="button"
-                              data-sound="none"
-                              aria-label={`Ver ${s.title}`}
-                              onClick={() => {
-                                playClick();
-                                setSlideIndex(idx);
-                              }}
-                              className={`h-2 rounded-full transition-all cursor-pointer ${
-                                active
-                                  ? isLight
-                                    ? isAdmin
-                                      ? "w-6 bg-indigo-600"
-                                      : "w-6 bg-[#0052CC]"
-                                    : "w-6 bg-cyan-300"
-                                  : isLight
-                                  ? "w-2 bg-slate-300 hover:bg-slate-400"
-                                  : "w-2 bg-white/30 hover:bg-white/55"
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3 Trust Badges */}
-                <div className="grid grid-cols-3 gap-2.5">
-                  {[
-                    { icon: ShieldCheck, text: "Garantía verificada" },
-                    { icon: MapPin, text: "Calle Oruro · Potosí" },
-                    { icon: Truck, text: "Envíos a Bolivia" },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    return (
-                      <div
-                        key={item.text}
-                        className={`rounded-xl border px-3 py-2 flex items-center gap-2 text-[11px] font-semibold ${
-                          isLight
-                            ? "bg-white/80 border-slate-200/80 text-slate-700"
-                            : "bg-white/10 border-white/15 text-white/85"
-                        }`}
-                      >
-                        <Icon
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            isLight
-                              ? isAdmin
-                                ? "text-indigo-600"
-                                : "text-[#0052CC]"
-                              : "text-cyan-300"
-                          }`}
-                        />
-                        <span className="truncate">{item.text}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN: Floating Frosted Glassmorphism Auth Card */}
-            <div className="lg:col-span-6 flex justify-center lg:justify-end">
-              <div
-                ref={cardRef}
-                className={`w-full ${maxWidthClass} rounded-[28px] border backdrop-blur-2xl p-5 sm:p-8 transition-all duration-500 ${
-                  isLight
-                    ? isAdmin
-                      ? "bg-white/88 border-indigo-100 text-slate-900 shadow-[0_24px_75px_rgba(37,52,118,0.16)]"
-                      : "bg-white/85 border-white text-slate-900 shadow-[0_24px_75px_rgba(12,62,158,0.16)]"
-                    : isAdmin
-                    ? "bg-[#0B0820]/82 border-cyan-400/25 text-white shadow-[0_28px_90px_rgba(6,2,28,0.75)]"
-                    : "bg-white/[0.13] border-white/30 text-white shadow-[0_28px_90px_rgba(0,12,48,0.5)]"
-                }`}
-              >
-                {/* Top brand header */}
-                <div className="flex flex-col items-center text-center gap-2.5 mb-5">
-                  <div
-                    className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border backdrop-blur-md ${
-                      isLight
-                        ? "bg-slate-900 text-white border-slate-800 shadow-sm"
-                        : "bg-slate-950/45 text-white border-white/15"
-                    }`}
-                  >
-                    <img
-                      src="/brand/logo_trimmed.png"
-                      alt="ClickTech"
-                      className="h-5 w-auto object-contain"
-                    />
-                    {badge && (
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                          isAdmin
-                            ? "bg-gradient-to-r from-violet-500/45 to-cyan-500/45 text-cyan-200 border border-cyan-400/30"
-                            : "bg-sky-400/25 text-sky-200 border border-sky-300/30"
-                        }`}
-                      >
-                        {badge}
-                      </span>
-                    )}
-                  </div>
-
-                  {headerExtra && <div className="w-full pt-1">{headerExtra}</div>}
-
-                  <div className="space-y-1 pt-0.5">
-                    <h1
-                      className={`font-display text-2xl sm:text-[26px] font-extrabold tracking-tight ${
-                        isLight ? "text-slate-900" : "text-white"
-                      }`}
-                    >
-                      {title}
-                    </h1>
-                    <p
-                      className={`text-xs sm:text-sm leading-relaxed max-w-sm mx-auto ${
-                        isLight ? "text-slate-600" : "text-white/80"
-                      }`}
-                    >
-                      {subtitle}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Primary interactive form slot */}
-                {children}
-
-                {/* Optional footer links / quick access */}
-                {footer && (
-                  <div
-                    className={`mt-5 pt-4 border-t ${
-                      isLight ? "border-slate-200/85" : "border-white/15"
-                    }`}
-                  >
-                    {footer}
-                  </div>
+              <div className="space-y-1.5 mb-5">
+                <h1 className="font-display text-2xl sm:text-[26px] font-extrabold tracking-tight text-white">
+                  {title}
+                </h1>
+                {isAdmin && (
+                  <div className="w-12 h-1 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#3B82F6]" />
                 )}
-
-                {/* Tiny desktop badge note inside card footer for subtle craftsmanship */}
-                <div className="sr-only">
-                  <Cpu className="w-3 h-3" />
-                </div>
+                {subtitle && (
+                  <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+                    {subtitle}
+                  </p>
+                )}
               </div>
+
+              {children}
+
+              {footer && (
+                <div className="mt-5 pt-4 border-t border-white/15">{footer}</div>
+              )}
             </div>
           </div>
         </div>
-      </section>
-    </AuthSurfaceContext.Provider>
+      </div>
+    </section>
   );
 }

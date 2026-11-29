@@ -8,10 +8,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
-  Pause,
-  Play,
   ShoppingCart,
   Sparkles,
+  ZoomIn,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { useUISound } from "@/hooks/useUISound";
@@ -32,8 +31,8 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
 
   const [campaignTab, setCampaignTab] = useState<CarouselFilter>("all");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
 
   const blackFridaySlides = useMemo(
     () =>
@@ -68,18 +67,18 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
   const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
   const active = slides[safeIndex];
 
-  // Auto-advance every 3 seconds unless paused or hovered
+  // Auto-advance every 5 seconds unless hovered
   useEffect(() => {
-    if (slides.length <= 1 || isPaused || isHovered) return;
+    if (slides.length <= 1 || isHovered) return;
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
     const timer = window.setInterval(() => {
       directionRef.current = 1;
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 3000);
+    }, 5000);
     return () => window.clearInterval(timer);
-  }, [slides.length, isPaused, isHovered]);
+  }, [slides.length, isHovered]);
 
   // Pro directional GSAP transition choreography on slide change
   useGSAP(
@@ -119,7 +118,7 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
             opacity: 1,
             duration: 0.68,
             ease: "expo.out",
-            clearProps: "opacity",
+            clearProps: "transform,opacity",
           },
           0
         );
@@ -128,7 +127,7 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
     { scope: stageRef, dependencies: [active?.id] }
   );
 
-  // Live 3-second countdown progress bar
+  // Live 5-second countdown progress bar
   useGSAP(
     () => {
       if (!active) return;
@@ -137,7 +136,6 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
       gsap.killTweensOf(barEl);
 
       if (
-        isPaused ||
         isHovered ||
         slides.length <= 1 ||
         (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -146,9 +144,9 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
         return;
       }
 
-      gsap.fromTo(barEl, { scaleX: 0 }, { scaleX: 1, duration: 3, ease: "none" });
+      gsap.fromTo(barEl, { scaleX: 0 }, { scaleX: 1, duration: 5, ease: "none" });
     },
-    { scope: stageRef, dependencies: [active?.id, isPaused, isHovered, slides.length] }
+    { scope: stageRef, dependencies: [active?.id, isHovered, slides.length] }
   );
 
   if (!active) return null;
@@ -268,37 +266,6 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
               BLACK FRIDAY ({blackFridaySlides.length})
             </button>
           )}
-        </div>
-
-        <div className="flex items-center gap-2.5 text-[11px] font-mono">
-          <span
-            className="px-2.5 py-0.5 rounded-full border font-semibold"
-            style={{
-              borderColor: "rgba(255,255,255,0.2)",
-              backgroundColor: "rgba(255,255,255,0.08)",
-              color: "#E2E8F0",
-            }}
-          >
-            {safeIndex + 1} / {slides.length} · Auto 3s
-          </span>
-          <button
-            type="button"
-            data-sound="none"
-            onClick={() => {
-              playClick();
-              setIsPaused((p) => !p);
-            }}
-            aria-label={isPaused ? "Reanudar carrusel automático" : "Pausar carrusel automático"}
-            className="ct-btn h-8 px-3 rounded-full border inline-flex items-center gap-1 font-sans font-bold shadow-sm"
-            style={{
-              borderColor: "rgba(255,255,255,0.25)",
-              backgroundColor: "rgba(255,255,255,0.12)",
-              color: "#FFFFFF",
-            }}
-          >
-            {isPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-            <span>{isPaused ? "Reanudar" : "Pausar"}</span>
-          </button>
         </div>
       </div>
 
@@ -493,11 +460,18 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
             </div>
           </div>
 
-          {/* Right Large Clean Product Spotlight (No 360 widget, illuminated halo for black hardware pop) */}
+          {/* Right Large Clean Product Spotlight with Interactive Pointer Zoom */}
           <div className="lg:col-span-6">
             <Link
               href={`/producto/${active.slug}`}
-              className="block relative h-68 sm:h-80 lg:h-[360px] flex items-center justify-center group"
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                setZoomOrigin({ x, y });
+              }}
+              onMouseLeave={() => setZoomOrigin({ x: 50, y: 50 })}
+              className="block relative h-68 sm:h-80 lg:h-[360px] flex items-center justify-center group overflow-hidden rounded-2xl"
             >
               {/* Luminous Studio Spotlight behind dark hardware */}
               <div
@@ -547,12 +521,23 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
                   data-carousel-hero-media
                   src={active.imageUrl}
                   alt={active.name}
-                  className="relative z-10 w-[88%] h-[88%] max-h-[320px] -translate-y-2 object-contain transition-transform duration-500 group-hover:scale-105"
-                  style={{ filter: "drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45))" }}
+                  className="relative z-10 w-[88%] h-[88%] max-h-[320px] -translate-y-2 object-contain transition-transform duration-500 ease-out group-hover:scale-[1.2]"
+                  style={{
+                    transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                    filter: "drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45))",
+                  }}
                 />
               ) : (
                 <span className="relative z-10 text-xs text-slate-200">Sin imagen</span>
               )}
+
+              <span
+                aria-hidden="true"
+                className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-cyan-200 border border-cyan-400/35 inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+                Zoom
+              </span>
 
               <span
                 className="absolute bottom-2 right-2 z-20 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md border"
@@ -569,7 +554,7 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
         </div>
       </div>
 
-      {/* Live 3s Autoplay Progress Bar */}
+      {/* Live 5s Autoplay Progress Bar */}
       <div className="relative z-30 h-1 w-full bg-white/10 overflow-hidden">
         <div
           data-carousel-progress
@@ -582,9 +567,9 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
         />
       </div>
 
-      {/* Bottom Interactive Slide Dots + Status */}
+      {/* Bottom Interactive Slide Dots */}
       <div
-        className="relative z-30 px-4 sm:px-6 py-2.5 border-t flex items-center justify-between gap-3 overflow-x-auto"
+        className="relative z-30 px-4 sm:px-6 py-2.5 border-t flex items-center justify-center gap-3 overflow-x-auto"
         style={{
           borderColor: "rgba(255, 255, 255, 0.14)",
           backgroundColor: "rgba(5, 8, 18, 0.72)",
@@ -618,14 +603,6 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
             );
           })}
         </div>
-
-        <span className="text-[11px] font-medium text-slate-300 truncate hidden sm:inline">
-          {isPaused
-            ? "Auto-avance pausado"
-            : isHovered
-            ? "Pausado mientras exploras"
-            : "Mostrando un modelo destacado cada 3 segundos"}
-        </span>
       </div>
     </section>
   );

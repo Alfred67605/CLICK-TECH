@@ -52,25 +52,36 @@ function YouTubeIcon() {
 }
 
 const SOCIAL_LINKS = [
+  { name: "Facebook ClickTech", href: "https://www.facebook.com", Icon: FacebookIcon },
+  { name: "Twitter ClickTech", href: "https://x.com", Icon: TwitterXIcon },
+  { name: "Instagram ClickTech", href: "https://www.instagram.com", Icon: InstagramIcon },
+  { name: "YouTube ClickTech", href: "https://www.youtube.com", Icon: YouTubeIcon },
+];
+
+const FLOATING_PARTS = [
   {
-    name: "Facebook ClickTech",
-    href: "https://www.facebook.com",
-    Icon: FacebookIcon,
+    src: "/images/products/ct-gpu-rtx4070s-dual.webp",
+    alt: "",
+    rotate: "-10deg",
+    glow: "rgba(0, 229, 255, 0.45)",
   },
   {
-    name: "Twitter ClickTech",
-    href: "https://x.com",
-    Icon: TwitterXIcon,
+    src: "/images/products/ct-cpu-r5-7600.webp",
+    alt: "",
+    rotate: "8deg",
+    glow: "rgba(249, 115, 22, 0.45)",
   },
   {
-    name: "Instagram ClickTech",
-    href: "https://www.instagram.com",
-    Icon: InstagramIcon,
+    src: "/images/products/ct-ram-fury-32-d5.webp",
+    alt: "",
+    rotate: "-7deg",
+    glow: "rgba(168, 85, 247, 0.45)",
   },
   {
-    name: "YouTube ClickTech",
-    href: "https://www.youtube.com",
-    Icon: YouTubeIcon,
+    src: "/images/products/ct-mb-b650m-a-wifi.webp",
+    alt: "",
+    rotate: "9deg",
+    glow: "rgba(56, 189, 248, 0.45)",
   },
 ];
 
@@ -82,6 +93,7 @@ export function AuthPortalShell({
   children,
   footer,
 }: AuthPortalShellProps) {
+  const rootRef = useRef<HTMLElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const isAdmin = mode === "admin";
 
@@ -89,32 +101,46 @@ export function AuthPortalShell({
     () => {
       if (typeof window === "undefined") return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      if (!cardRef.current) return;
 
-      gsap.fromTo(
-        cardRef.current,
-        { opacity: 0, y: 18, scale: 0.975 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.55,
-          ease: "power3.out",
-          clearProps: "transform",
-        }
-      );
+      if (cardRef.current) {
+        gsap.fromTo(
+          cardRef.current,
+          { opacity: 0, y: 20, scale: 0.97 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.6,
+            ease: "power3.out",
+            clearProps: "transform",
+          }
+        );
+      }
+
+      const floaters = gsap.utils.toArray<HTMLElement>("[data-auth-float]");
+      floaters.forEach((el, idx) => {
+        gsap.to(el, {
+          y: idx % 2 === 0 ? -12 : 12,
+          rotation: idx % 2 === 0 ? 3 : -3,
+          duration: 3.2 + idx * 0.45,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
+      });
     },
-    { scope: cardRef, dependencies: [] }
+    { scope: rootRef, dependencies: [] }
   );
 
   return (
     <section
+      ref={rootRef}
       className="relative min-h-screen w-full overflow-hidden flex items-center justify-center px-5 py-8 sm:px-8 lg:px-14"
-      style={{ backgroundColor: "#07162B" }}
+      style={{ backgroundColor: "#050B1C" }}
     >
-      {/* Photorealistic ClickTech Studio Scenes */}
+      {/* Ultra-Vivid Twilight Gaming & Tech Command Studio Scenes */}
       <img
-        src="/images/auth/login-scene-client.webp"
+        src="/images/auth/login-scene-client-v2.webp"
         alt=""
         aria-hidden="true"
         className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
@@ -122,7 +148,7 @@ export function AuthPortalShell({
         }`}
       />
       <img
-        src="/images/auth/login-scene-admin.webp"
+        src="/images/auth/login-scene-admin-v2.webp"
         alt=""
         aria-hidden="true"
         className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
@@ -130,41 +156,107 @@ export function AuthPortalShell({
         }`}
       />
 
-      {/* Balanced edge-protection scrim keeping bright room highlights luminous */}
+      {/* Directional Twilight Contrast Overlay */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "linear-gradient(90deg, rgba(6, 18, 38, 0.72) 0%, rgba(7, 22, 43, 0.24) 48%, rgba(6, 18, 38, 0.52) 100%)",
+            "linear-gradient(95deg, rgba(4, 9, 28, 0.72) 0%, rgba(7, 14, 38, 0.22) 48%, rgba(7, 13, 40, 0.62) 100%)",
         }}
       />
 
-      {/* Clean Full-Viewport Split Container */}
-      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-        {/* LEFT COLUMN: Clean ClickTech Brand + Tagline + 4 Circular Social Icons */}
-        <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left space-y-4 lg:pb-16">
-          <div className="flex flex-col sm:flex-row lg:flex-col items-center lg:items-start gap-3">
+      {/* Ambient PCB Circuit Traces SVG Overlay along right edge */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 420 900"
+        className="pointer-events-none hidden lg:block absolute right-0 top-0 h-full w-[320px] opacity-40"
+        fill="none"
+      >
+        <path
+          d="M420 95 H310 L265 140 V260 L215 310 H120"
+          stroke="#00E5FF"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M420 190 H345 L305 230 V430 L260 475 H175"
+          stroke="#38BDF8"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M420 580 H330 L290 620 V740 L240 790 H130"
+          stroke="#A855F7"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M420 710 H355 L315 750 V845"
+          stroke="#00E5FF"
+          strokeWidth="1.2"
+        />
+        <circle cx="120" cy="310" r="4" fill="#00E5FF" />
+        <circle cx="175" cy="475" r="3.5" fill="#38BDF8" />
+        <circle cx="130" cy="790" r="4" fill="#D946EF" />
+        <circle cx="315" cy="845" r="3.5" fill="#00E5FF" />
+      </svg>
+
+      {/* Floating Hardware Perimeter Column (far-right edge on xl+ screens) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none hidden xl:flex flex-col justify-between items-center absolute right-4 2xl:right-8 top-10 bottom-10 w-24 z-10"
+      >
+        {FLOATING_PARTS.map((part) => (
+          <div
+            key={part.src}
+            data-auth-float
+            className="w-20 h-20 2xl:w-24 2xl:h-24 rounded-2xl border border-white/15 bg-slate-950/35 backdrop-blur-md p-2 flex items-center justify-center shadow-2xl"
+            style={{
+              transform: `rotate(${part.rotate})`,
+              boxShadow: `0 14px 32px rgba(0,0,0,0.45), 0 0 22px ${part.glow}`,
+            }}
+          >
+            <img
+              src={part.src}
+              alt={part.alt}
+              className="w-full h-full object-contain drop-shadow-[0_6px_14px_rgba(0,0,0,0.55)]"
+            />
+          </div>
+        ))}
+      </div>
+
+      {/* Main Split Stage */}
+      <div className="relative z-20 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
+        {/* LEFT COLUMN: High-Impact ClickTech Emblem + Wordmark + Headline + 4 Social Icons */}
+        <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left space-y-3.5 lg:pb-24">
+          <div className="flex flex-col items-center lg:items-start gap-2.5">
             <img
               src="/brand/logo_trimmed.png"
               alt="ClickTech"
-              className="h-14 sm:h-16 lg:h-20 w-auto object-contain drop-shadow-[0_6px_26px_rgba(0,229,255,0.45)]"
+              className="h-20 sm:h-24 lg:h-28 w-auto object-contain drop-shadow-[0_0_32px_rgba(0,229,255,0.65)]"
             />
-            <div className="font-display text-3xl sm:text-4xl lg:text-[44px] font-black tracking-wide leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
-              <span className="text-white">CLICK</span>
-              <span className="text-[#00E5FF]">TECH</span>
+            <div className="font-display text-3xl sm:text-4xl lg:text-[46px] font-black italic tracking-wide leading-none drop-shadow-[0_6px_22px_rgba(0,0,0,0.65)]">
+              <span className="bg-gradient-to-b from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
+                CLICK
+              </span>
+              <span className="bg-gradient-to-r from-[#00F0FF] via-[#38BDF8] to-[#818CF8] bg-clip-text text-transparent">
+                TECH
+              </span>
             </div>
           </div>
 
-          <p className="text-sm sm:text-lg lg:text-xl font-medium text-white/95 max-w-sm leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
-            {isAdmin
-              ? "Gestión y administración de la tienda"
-              : "Computadoras, componentes y tecnología a tu alcance"}
-          </p>
+          <h2 className="font-heading text-xl sm:text-2xl lg:text-[28px] font-extrabold italic tracking-tight text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
+            {isAdmin ? "Control total en tiempo real" : "Potencia tu mundo digital"}
+          </h2>
 
-          <div className="w-16 h-1 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#3B82F6] shadow-[0_0_16px_rgba(0,229,255,0.75)]" />
+          <div className="flex items-center gap-3 max-w-md">
+            <span className="hidden sm:block w-12 h-1.5 -skew-x-12 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#3B82F6] shadow-[0_0_16px_rgba(0,229,255,0.85)] shrink-0" />
+            <p className="text-xs sm:text-base font-medium text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+              {isAdmin
+                ? "Gestión, inventario y panel operativo de ClickTech."
+                : "Computadoras, componentes y tecnología a tu alcance."}
+            </p>
+          </div>
 
-          {/* 4 Crisp Circular Social Icons (matching user reference) */}
+          {/* 4 Crisp Circular Social Icons */}
           <div className="flex items-center gap-3 pt-1">
             {SOCIAL_LINKS.map(({ name, href, Icon }) => (
               <a
@@ -174,7 +266,7 @@ export function AuthPortalShell({
                 rel="noopener noreferrer"
                 aria-label={name}
                 title={name}
-                className="w-9 h-9 rounded-full bg-white text-slate-900 hover:bg-[#00E5FF] hover:text-slate-950 shadow-[0_6px_18px_rgba(0,0,0,0.35)] transition-all hover:-translate-y-0.5 flex items-center justify-center"
+                className="w-9 h-9 rounded-full bg-white text-slate-900 hover:bg-[#00E5FF] hover:text-slate-950 shadow-[0_6px_18px_rgba(0,0,0,0.45)] transition-all hover:-translate-y-0.5 flex items-center justify-center"
               >
                 <Icon />
               </a>
@@ -182,34 +274,43 @@ export function AuthPortalShell({
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Translucent Neon-Rim Glassmorphism Auth Card */}
-        <div className="lg:col-span-6 flex justify-center lg:justify-end">
+        {/* RIGHT COLUMN: Specular Neon-Rim Frosted Glassmorphism Card */}
+        <div className="lg:col-span-6 flex justify-center lg:justify-end xl:pr-16">
           <div
             ref={cardRef}
-            className="w-full max-w-[440px] p-[1.5px] rounded-[26px] bg-gradient-to-br from-[#00E5FF] via-[#38BDF8]/80 to-[#A855F7] shadow-[0_0_45px_rgba(0,229,255,0.22),0_24px_65px_rgba(0,0,0,0.6)]"
+            className="w-full max-w-[445px] p-[1.5px] rounded-[26px] bg-gradient-to-br from-[#00F0FF] via-[#60A5FA]/85 to-[#D946EF] shadow-[0_0_52px_rgba(0,229,255,0.28),0_26px_70px_rgba(0,0,0,0.65)]"
           >
-            <div className="w-full rounded-[24.5px] bg-[#061B38]/72 backdrop-blur-xl px-6 py-7 sm:px-8 sm:py-8 text-white">
-              {headerExtra && <div className="mb-5">{headerExtra}</div>}
+            <div className="relative w-full rounded-[24.5px] bg-gradient-to-br from-[#0F2C5C]/65 via-[#071B3B]/75 to-[#1D1147]/72 backdrop-blur-2xl px-6 py-7 sm:px-8 sm:py-8 text-white overflow-hidden">
+              {/* Top-left inner specular glass highlight */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-20 -left-20 w-56 h-56 rounded-full opacity-35 blur-2xl"
+                style={{
+                  background: "radial-gradient(circle, rgba(0,229,255,0.65), transparent 70%)",
+                }}
+              />
 
-              <div className="space-y-1.5 mb-5">
-                <h1 className="font-display text-2xl sm:text-[26px] font-extrabold tracking-tight text-white">
-                  {title}
-                </h1>
-                {isAdmin && (
-                  <div className="w-12 h-1 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#3B82F6]" />
-                )}
-                {subtitle && (
-                  <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                    {subtitle}
-                  </p>
+              <div className="relative z-10">
+                {headerExtra && <div className="mb-5">{headerExtra}</div>}
+
+                <div className="space-y-1.5 mb-5">
+                  <h1 className="font-display text-2xl sm:text-[27px] font-extrabold tracking-tight text-white">
+                    {title}
+                  </h1>
+                  <div className="w-12 h-1 rounded-full bg-gradient-to-r from-[#00E5FF] to-[#3B82F6] shadow-[0_0_12px_rgba(0,229,255,0.75)]" />
+                  {subtitle && (
+                    <p className="text-xs sm:text-sm text-white/85 leading-relaxed pt-0.5">
+                      {subtitle}
+                    </p>
+                  )}
+                </div>
+
+                {children}
+
+                {footer && (
+                  <div className="mt-5 pt-4 border-t border-white/15">{footer}</div>
                 )}
               </div>
-
-              {children}
-
-              {footer && (
-                <div className="mt-5 pt-4 border-t border-white/15">{footer}</div>
-              )}
             </div>
           </div>
         </div>

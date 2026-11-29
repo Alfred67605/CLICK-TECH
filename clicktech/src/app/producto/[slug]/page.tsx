@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Box,
+  Building2,
+  Calendar,
   CheckCircle2,
   Cpu,
   ExternalLink,
@@ -15,6 +17,7 @@ import {
   Monitor,
   ShieldCheck,
   Sparkles,
+  Tag,
   Truck,
   XCircle,
   Zap,
@@ -24,7 +27,10 @@ import { getPublicBusinessSettings } from "@/lib/domain/business-config";
 import { getAvailableStock } from "@/lib/domain/inventory-orders";
 import { formatBsCompact } from "@/lib/domain/money";
 import { EmberParticlesCanvas } from "@/components/ui/EmberParticlesCanvas";
-import { getSpecComponentImage } from "@/lib/ui/spec-component-image";
+import {
+  getProductReleaseYear,
+  getSpecComponentImage,
+} from "@/lib/ui/spec-component-image";
 import { ProductDetailActions } from "@/components/catalog/ProductDetailActions";
 import { ProductCard } from "@/components/catalog/ProductCard";
 
@@ -317,15 +323,6 @@ export default async function ProductoDetallePage({
             </span>
           </div>
 
-          {primaryImg?.author && (
-            <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-              Crédito fotográfico: {primaryImg.author} · {primaryImg.license} ·{" "}
-              <Link href="/creditos" className="underline">
-                Ver atribución completa
-              </Link>
-            </p>
-          )}
-
           {/* Warranty & Delivery conditions placed under image to eliminate left-column whitespace */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div
@@ -424,24 +421,40 @@ export default async function ProductoDetallePage({
           boxShadow: "var(--shadow-card)",
         }}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
-          <div className="flex items-center gap-2">
-            <span
-              className="w-8 h-8 rounded-xl border flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: "var(--accent-cyan-soft)",
-                borderColor: "var(--border-strong)",
-                color: "var(--accent-cyan)",
-              }}
-            >
-              <Sparkles className="w-4 h-4" />
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4" style={{ borderColor: "var(--border-subtle)" }}>
+          <div className="flex items-center gap-3.5">
+            {primaryImg ? (
+              <div
+                className="w-14 h-14 rounded-xl border p-1.5 flex items-center justify-center shrink-0 shadow-xs"
+                style={{
+                  background: "linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 100%)",
+                  borderColor: "var(--border-strong)",
+                }}
+              >
+                <img
+                  src={primaryImg.url}
+                  alt={product.name}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            ) : (
+              <span
+                className="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: "var(--accent-cyan-soft)",
+                  borderColor: "var(--border-strong)",
+                  color: "var(--accent-cyan)",
+                }}
+              >
+                <Sparkles className="w-5 h-5" />
+              </span>
+            )}
             <div>
               <h2 className="font-heading font-bold text-sm sm:text-base" style={{ color: "var(--text-primary)" }}>
                 Ficha Técnica y Especificaciones Verificadas
               </h2>
               <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                {product.brand.name} · {product.category.name} · SKU {product.sku}
+                {product.brand.name} · {product.model} · Año {getProductReleaseYear({ sku: product.sku, model: product.model, name: product.name, categorySlug: product.category.slug })}
               </p>
             </div>
           </div>
@@ -455,6 +468,110 @@ export default async function ProductoDetallePage({
           >
             {Object.keys(specs).length} atributos técnicos
           </span>
+        </div>
+
+        {/* Brand / Model / Release Year / Category Identity Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div
+            className="rounded-xl border p-3 flex items-center gap-3"
+            style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)" }}
+          >
+            <div
+              className="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "rgba(56, 189, 248, 0.12)",
+                borderColor: "rgba(56, 189, 248, 0.35)",
+                color: "#38BDF8",
+              }}
+            >
+              <Building2 className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
+                Marca
+              </span>
+              <span className="block font-bold text-xs sm:text-sm truncate" style={{ color: "var(--text-primary)" }}>
+                {product.brand.name}
+              </span>
+            </div>
+          </div>
+
+          <div
+            className="rounded-xl border p-3 flex items-center gap-3"
+            style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)" }}
+          >
+            <div
+              className="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "rgba(168, 85, 247, 0.12)",
+                borderColor: "rgba(168, 85, 247, 0.35)",
+                color: "#A855F7",
+              }}
+            >
+              <Tag className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
+                Modelo
+              </span>
+              <span className="block font-bold text-xs sm:text-sm truncate" title={product.model} style={{ color: "var(--text-primary)" }}>
+                {product.model}
+              </span>
+            </div>
+          </div>
+
+          <div
+            className="rounded-xl border p-3 flex items-center gap-3"
+            style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)" }}
+          >
+            <div
+              className="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "rgba(245, 158, 11, 0.12)",
+                borderColor: "rgba(245, 158, 11, 0.35)",
+                color: "#F59E0B",
+              }}
+            >
+              <Calendar className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
+                Año de lanzamiento
+              </span>
+              <span className="block font-bold text-xs sm:text-sm tabular-nums" style={{ color: "var(--text-primary)" }}>
+                {getProductReleaseYear({
+                  sku: product.sku,
+                  model: product.model,
+                  name: product.name,
+                  categorySlug: product.category.slug,
+                })}
+              </span>
+            </div>
+          </div>
+
+          <div
+            className="rounded-xl border p-3 flex items-center gap-3"
+            style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)" }}
+          >
+            <div
+              className="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: "rgba(16, 185, 129, 0.12)",
+                borderColor: "rgba(16, 185, 129, 0.35)",
+                color: "#10B981",
+              }}
+            >
+              <Layers className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-wide" style={{ color: "var(--text-muted)" }}>
+                Categoría y SKU
+              </span>
+              <span className="block font-bold text-xs sm:text-sm truncate" style={{ color: "var(--text-primary)" }}>
+                {product.category.name} · {product.sku}
+              </span>
+            </div>
+          </div>
         </div>
 
         <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">

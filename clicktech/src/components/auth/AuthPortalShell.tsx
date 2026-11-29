@@ -3,6 +3,16 @@
 import React, { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import {
+  Activity,
+  Cpu,
+  Lock,
+  MapPin,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
 
 gsap.registerPlugin(useGSAP);
 
@@ -97,6 +107,18 @@ export function AuthPortalShell({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const isAdmin = mode === "admin";
 
+  const featurePills = isAdmin
+    ? [
+        { Icon: Activity, label: "Kardex & Stock" },
+        { Icon: QrCode, label: "Validación QR" },
+        { Icon: Wrench, label: "Taller Técnico" },
+      ]
+    : [
+        { Icon: Cpu, label: "Hardware Verificado" },
+        { Icon: MapPin, label: "Stock Real Potosí" },
+        { Icon: ShieldCheck, label: "Garantía Directa" },
+      ];
+
   useGSAP(
     () => {
       if (typeof window === "undefined") return;
@@ -162,7 +184,7 @@ export function AuthPortalShell({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "linear-gradient(95deg, rgba(4, 9, 28, 0.72) 0%, rgba(7, 14, 38, 0.22) 48%, rgba(7, 13, 40, 0.62) 100%)",
+            "linear-gradient(95deg, rgba(4, 9, 28, 0.78) 0%, rgba(7, 14, 38, 0.24) 48%, rgba(7, 13, 40, 0.65) 100%)",
         }}
       />
 
@@ -170,29 +192,13 @@ export function AuthPortalShell({
       <svg
         aria-hidden="true"
         viewBox="0 0 420 900"
-        className="pointer-events-none hidden lg:block absolute right-0 top-0 h-full w-[320px] opacity-40"
+        className="pointer-events-none hidden lg:block absolute right-0 top-0 h-full w-[320px] opacity-45"
         fill="none"
       >
-        <path
-          d="M420 95 H310 L265 140 V260 L215 310 H120"
-          stroke="#00E5FF"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M420 190 H345 L305 230 V430 L260 475 H175"
-          stroke="#38BDF8"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M420 580 H330 L290 620 V740 L240 790 H130"
-          stroke="#A855F7"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M420 710 H355 L315 750 V845"
-          stroke="#00E5FF"
-          strokeWidth="1.2"
-        />
+        <path d="M420 95 H310 L265 140 V260 L215 310 H120" stroke="#00E5FF" strokeWidth="1.5" />
+        <path d="M420 190 H345 L305 230 V430 L260 475 H175" stroke="#38BDF8" strokeWidth="1.2" />
+        <path d="M420 580 H330 L290 620 V740 L240 790 H130" stroke="#A855F7" strokeWidth="1.4" />
+        <path d="M420 710 H355 L315 750 V845" stroke="#00E5FF" strokeWidth="1.2" />
         <circle cx="120" cy="310" r="4" fill="#00E5FF" />
         <circle cx="175" cy="475" r="3.5" fill="#38BDF8" />
         <circle cx="130" cy="790" r="4" fill="#D946EF" />
@@ -208,7 +214,7 @@ export function AuthPortalShell({
           <div
             key={part.src}
             data-auth-float
-            className="w-20 h-20 2xl:w-24 2xl:h-24 rounded-2xl border border-white/15 bg-slate-950/35 backdrop-blur-md p-2 flex items-center justify-center shadow-2xl"
+            className="w-20 h-20 2xl:w-24 2xl:h-24 rounded-2xl border border-white/15 bg-slate-950/40 backdrop-blur-md p-2 flex items-center justify-center shadow-2xl"
             style={{
               transform: `rotate(${part.rotate})`,
               boxShadow: `0 14px 32px rgba(0,0,0,0.45), 0 0 22px ${part.glow}`,
@@ -225,25 +231,31 @@ export function AuthPortalShell({
 
       {/* Main Split Stage */}
       <div className="relative z-20 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
-        {/* LEFT COLUMN: High-Impact ClickTech Emblem + Wordmark + Headline + 4 Social Icons */}
-        <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left space-y-3.5 lg:pb-24">
-          <div className="flex flex-col items-center lg:items-start gap-2.5">
+        {/* LEFT COLUMN: Single Large ClickTech Emblem (no duplicate text) + Feature Pills + Socials */}
+        <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left space-y-4 lg:pb-20">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-cyan-400/35 bg-slate-950/50 backdrop-blur-md text-[11px] font-bold uppercase tracking-widest text-cyan-200 shadow-md">
+            <Sparkles className="w-3.5 h-3.5 text-[#00E5FF]" />
+            Portal ClickTech · Potosí
+          </span>
+
+          {/* Enlarged single brand emblem (already contains "CLICKTECH" typography) */}
+          <div className="relative py-1">
+            <div
+              aria-hidden="true"
+              className="absolute -inset-4 rounded-full blur-2xl opacity-45 pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(0,229,255,0.55) 0%, rgba(168,85,247,0.3) 55%, transparent 75%)",
+              }}
+            />
             <img
               src="/brand/logo_trimmed.png"
               alt="ClickTech"
-              className="h-20 sm:h-24 lg:h-28 w-auto object-contain drop-shadow-[0_0_32px_rgba(0,229,255,0.65)]"
+              className="relative z-10 h-28 sm:h-32 lg:h-40 w-auto object-contain drop-shadow-[0_0_38px_rgba(0,229,255,0.65)]"
             />
-            <div className="font-display text-3xl sm:text-4xl lg:text-[46px] font-black italic tracking-wide leading-none drop-shadow-[0_6px_22px_rgba(0,0,0,0.65)]">
-              <span className="bg-gradient-to-b from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
-                CLICK
-              </span>
-              <span className="bg-gradient-to-r from-[#00F0FF] via-[#38BDF8] to-[#818CF8] bg-clip-text text-transparent">
-                TECH
-              </span>
-            </div>
           </div>
 
-          <h2 className="font-heading text-xl sm:text-2xl lg:text-[28px] font-extrabold italic tracking-tight text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.75)]">
+          <h2 className="font-heading text-2xl sm:text-3xl lg:text-[32px] font-extrabold italic tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)] leading-tight">
             {isAdmin ? "Control total en tiempo real" : "Potencia tu mundo digital"}
           </h2>
 
@@ -254,6 +266,19 @@ export function AuthPortalShell({
                 ? "Gestión, inventario y panel operativo de ClickTech."
                 : "Computadoras, componentes y tecnología a tu alcance."}
             </p>
+          </div>
+
+          {/* 3 Translucent Glowing Feature Pills */}
+          <div className="flex flex-wrap justify-center lg:justify-start gap-2 pt-0.5">
+            {featurePills.map(({ Icon, label }) => (
+              <span
+                key={label}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/20 bg-slate-950/45 backdrop-blur-md text-xs font-semibold text-white/95 shadow-sm"
+              >
+                <Icon className="w-3.5 h-3.5 text-[#00E5FF] shrink-0" />
+                <span>{label}</span>
+              </span>
+            ))}
           </div>
 
           {/* 4 Crisp Circular Social Icons */}
@@ -274,13 +299,36 @@ export function AuthPortalShell({
           </div>
         </div>
 
-        {/* RIGHT COLUMN: Specular Neon-Rim Frosted Glassmorphism Card */}
+        {/* RIGHT COLUMN: Specular HUD Frosted Glassmorphism Card */}
         <div className="lg:col-span-6 flex justify-center lg:justify-end xl:pr-16">
           <div
             ref={cardRef}
-            className="w-full max-w-[445px] p-[1.5px] rounded-[26px] bg-gradient-to-br from-[#00F0FF] via-[#60A5FA]/85 to-[#D946EF] shadow-[0_0_52px_rgba(0,229,255,0.28),0_26px_70px_rgba(0,0,0,0.65)]"
+            className="relative w-full max-w-[445px] p-[1.5px] rounded-[26px] bg-gradient-to-br from-[#00F0FF] via-[#60A5FA]/85 to-[#D946EF] shadow-[0_0_55px_rgba(0,229,255,0.3),0_26px_70px_rgba(0,0,0,0.68)]"
           >
-            <div className="relative w-full rounded-[24.5px] bg-gradient-to-br from-[#0F2C5C]/65 via-[#071B3B]/75 to-[#1D1147]/72 backdrop-blur-2xl px-6 py-7 sm:px-8 sm:py-8 text-white overflow-hidden">
+            {/* 4 Luminous HUD Corner Brackets */}
+            <span aria-hidden="true" className="pointer-events-none absolute -top-1.5 -left-1.5 w-6 h-6 border-t-2 border-l-2 border-[#00F0FF] rounded-tl-xl drop-shadow-[0_0_8px_#00F0FF]" />
+            <span aria-hidden="true" className="pointer-events-none absolute -top-1.5 -right-1.5 w-6 h-6 border-t-2 border-r-2 border-[#38BDF8] rounded-tr-xl drop-shadow-[0_0_8px_#38BDF8]" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-1.5 -left-1.5 w-6 h-6 border-b-2 border-l-2 border-[#818CF8] rounded-bl-xl drop-shadow-[0_0_8px_#818CF8]" />
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-1.5 -right-1.5 w-6 h-6 border-b-2 border-r-2 border-[#E879F9] rounded-br-xl drop-shadow-[0_0_8px_#E879F9]" />
+
+            <div className="relative w-full rounded-[24.5px] bg-gradient-to-br from-[#0F2C5C]/70 via-[#071B3B]/80 to-[#1D1147]/76 backdrop-blur-2xl px-6 py-7 sm:px-8 sm:py-8 text-white overflow-hidden">
+              {/* Top Holographic Shimmer Beam */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#00F0FF] to-transparent opacity-90"
+              />
+
+              {/* Subtle Internal Micro-Grid Texture */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-[0.06]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(to right, rgba(255,255,255,0.65) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.65) 1px, transparent 1px)",
+                  backgroundSize: "24px 24px",
+                }}
+              />
+
               {/* Top-left inner specular glass highlight */}
               <div
                 aria-hidden="true"
@@ -291,7 +339,13 @@ export function AuthPortalShell({
               />
 
               <div className="relative z-10">
-                {headerExtra && <div className="mb-5">{headerExtra}</div>}
+                {headerExtra && <div className="mb-4">{headerExtra}</div>}
+
+                {/* Security Status Pill */}
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-400/30 bg-emerald-950/45 text-[10px] font-bold uppercase tracking-wider text-emerald-200 mb-3">
+                  <Lock className="w-3 h-3 text-emerald-300" />
+                  <span>Acceso cifrado · Sesión protegida</span>
+                </div>
 
                 <div className="space-y-1.5 mb-5">
                   <h1 className="font-display text-2xl sm:text-[27px] font-extrabold tracking-tight text-white">

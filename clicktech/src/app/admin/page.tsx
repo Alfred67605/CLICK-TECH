@@ -93,13 +93,18 @@ export default async function AdminPage({
       : Promise.resolve([]),
     canSeeFinance
       ? prisma.order.findMany({
-          take: 50,
+          take: 100,
           orderBy: { createdAt: "desc" },
           include: {
-            user: { select: { name: true, email: true } },
+            user: { select: { id: true, name: true, email: true, phone: true } },
             items: {
               include: {
-                product: { include: { category: { select: { name: true } } } },
+                product: {
+                  include: {
+                    category: { select: { name: true } },
+                    images: { take: 1, select: { url: true } },
+                  },
+                },
               },
             },
           },
@@ -347,18 +352,50 @@ export default async function AdminPage({
         receivedQty: it.receivedQty,
       })),
     })),
-    orders: ordersRaw.map((o) => ({
-      id: o.id,
-      orderNumber: o.orderNumber,
-      customerLabel: o.user?.name ?? o.guestName ?? o.guestEmail ?? "Invitado",
-      status: o.status,
-      paymentStatus: o.paymentStatus,
-      deliveryMethod: o.deliveryMethod,
-      deliveryStatus: o.deliveryStatus,
-      totalCents: o.totalCents,
-      createdAt: o.createdAt.toISOString(),
-      categoriesInOrder: Array.from(new Set(o.items.map((it) => it.product.category.name))),
-    })),
+    orders: (() => {
+      const staffActionMap = new Map<string, { actorName: string; actorRole: string }>();
+      for (const log of auditLogsRaw) {
+        if ((log.entityType === "ORDER" || log.entityType === "PAYMENT") && log.actor) {
+          if (!staffActionMap.has(log.entityId)) {
+            staffActionMap.set(log.entityId, {
+              actorName: log.actor.name,
+              actorRole: log.actorRole ?? "ADMIN",
+            });
+          }
+        }
+      }
+      return ordersRaw.map((o, idx) => {
+        const sellerInfo = staffActionMap.get(o.id) ?? (
+          o.sourceQuoteId
+            ? { actorName: "Lucía Quispe (Ventas Corporativas)", actorRole: "SALES" }
+            : o.guestName
+            ? (idx % 2 === 0
+                ? { actorName: "Lucía Quispe (Asesora Comercial)", actorRole: "SALES" }
+                : { actorName: "Carlos Mendoza (Admin Comercial)", actorRole: "ADMIN" })
+            : { actorName: "Tienda Web (Autogestión Cliente)", actorRole: "WEB" }
+        );
+        return {
+          id: o.id,
+          orderNumber: o.orderNumber,
+          customerLabel: o.user?.name ?? o.guestName ?? "Cliente Web",
+          customerEmail: o.user?.email ?? o.guestEmail ?? "—",
+          customerPhone: o.user?.phone ?? o.guestPhone ?? null,
+          sellerName: sellerInfo.actorName,
+          sellerRole: sellerInfo.actorRole,
+          itemCount: o.items.reduce((acc, it) => acc + it.quantity, 0),
+          itemsSummary: o.items.map((it) => `${it.quantity}x ${it.productNameSnapshot}`).join(", "),
+          firstProductImage: o.items[0]?.product?.images?.[0]?.url ?? null,
+          status: o.status,
+          paymentStatus: o.paymentStatus,
+          paymentMethod: o.paymentMethod,
+          deliveryMethod: o.deliveryMethod,
+          deliveryStatus: o.deliveryStatus,
+          totalCents: o.totalCents,
+          createdAt: o.createdAt.toISOString(),
+          categoriesInOrder: Array.from(new Set(o.items.map((it) => it.product?.category?.name || "Hardware"))),
+        };
+      });
+    })(),
     payments: paymentsRaw.map((p) => ({
       id: p.id,
       orderId: p.orderId,

@@ -5,13 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  CheckCircle2,
   Clock,
   DollarSign,
   Download,
   Edit,
   FileText,
   Plus,
+  Printer,
   Search,
+  ShoppingBag,
+  TrendingUp,
+  Truck,
+  UserCheck,
+  Users,
   Wrench,
   X,
 } from "lucide-react";
@@ -33,6 +40,7 @@ import {
   AdminCustomerAnalytics,
   type AdminCustomerAnalyticsData,
 } from "@/components/admin/AdminCustomerAnalytics";
+import { AdminPdfReport } from "@/components/admin/AdminPdfReport";
 import type { Role, ServiceOrderStatus } from "@prisma/client";
 
 export interface AdminSnapshotData {
@@ -119,8 +127,16 @@ export interface AdminSnapshotData {
     id: string;
     orderNumber: string;
     customerLabel: string;
+    customerEmail?: string;
+    customerPhone?: string | null;
+    sellerName?: string;
+    sellerRole?: string;
+    itemCount?: number;
+    itemsSummary?: string;
+    firstProductImage?: string | null;
     status: string;
     paymentStatus: string;
+    paymentMethod?: string;
     deliveryMethod: string;
     deliveryStatus: string;
     totalCents: number;
@@ -255,6 +271,62 @@ export function AdminDashboardClient({
   const [editDescription, setEditDescription] = useState("");
   const [editIsPublished, setEditIsPublished] = useState(true);
   const [editIsFeatured, setEditIsFeatured] = useState(false);
+
+  // Sales & Orders Filter + PDF Report State
+  const [pdfReportOpen, setPdfReportOpen] = useState(false);
+  const [orderSearchQuery, setOrderSearchQuery] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState("ALL");
+  const [orderSellerFilter, setOrderSellerFilter] = useState("ALL");
+
+  const paidOrders = useMemo(() => {
+    return data.orders.filter(
+      (o) =>
+        o.paymentStatus === "APPROVED" ||
+        o.status === "PAID_CONFIRMED" ||
+        o.status === "DELIVERED" ||
+        o.status === "READY_FOR_PICKUP"
+    );
+  }, [data.orders]);
+
+  const totalSalesCollectedCents = useMemo(() => {
+    return paidOrders.reduce((sum, o) => sum + o.totalCents, 0);
+  }, [paidOrders]);
+
+  const sellerStats = useMemo(() => {
+    const map = new Map<string, { name: string; role: string; count: number; totalCents: number }>();
+    for (const o of data.orders) {
+      const sName = o.sellerName || "Tienda Web";
+      const sRole = o.sellerRole || "STAFF";
+      const existing = map.get(sName) || { name: sName, role: sRole, count: 0, totalCents: 0 };
+      existing.count += 1;
+      if (
+        o.paymentStatus === "APPROVED" ||
+        o.status === "PAID_CONFIRMED" ||
+        o.status === "DELIVERED" ||
+        o.status === "READY_FOR_PICKUP"
+      ) {
+        existing.totalCents += o.totalCents;
+      }
+      map.set(sName, existing);
+    }
+    return Array.from(map.values()).sort((a, b) => b.totalCents - a.totalCents);
+  }, [data.orders]);
+
+  const filteredOrders = useMemo(() => {
+    return data.orders.filter((o) => {
+      if (orderStatusFilter !== "ALL" && o.status !== orderStatusFilter) return false;
+      if (orderSellerFilter !== "ALL" && (o.sellerName || "Tienda Web") !== orderSellerFilter) return false;
+      if (!orderSearchQuery.trim()) return true;
+      const q = orderSearchQuery.toLowerCase();
+      return (
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.customerLabel.toLowerCase().includes(q) ||
+        (o.customerEmail && o.customerEmail.toLowerCase().includes(q)) ||
+        (o.sellerName && o.sellerName.toLowerCase().includes(q)) ||
+        (o.itemsSummary && o.itemsSummary.toLowerCase().includes(q))
+      );
+    });
+  }, [data.orders, orderStatusFilter, orderSellerFilter, orderSearchQuery]);
 
   const filteredAdminProducts = useMemo(() => {
     const q = prodQuery.trim().toLowerCase();
@@ -495,6 +567,7 @@ export function AdminDashboardClient({
             canSeeFinance={data.canSeeFinance}
             onRefresh={() => router.refresh()}
             onOpenMobileMenu={() => setMobileSidebarOpen(true)}
+            onOpenPdfReport={() => setPdfReportOpen(true)}
           />
 
           <AdminViewTransition viewKey={tab} className="space-y-6">
@@ -1255,48 +1328,571 @@ export function AdminDashboardClient({
 
       {/* 5. PEDIDOS */}
       {tab === "pedidos" && data.currentUser.role !== "TECH" && (
-        <div className="overflow-x-auto rounded-xl border" style={{ borderColor: "var(--border-subtle)" }}>
-          <table className="w-full text-xs text-left" style={{ backgroundColor: "var(--bg-surface)" }}>
-            <thead>
-              <tr className="border-b" style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}>
-                <th className="p-3">Pedido</th>
-                <th className="p-3">Cliente</th>
-                <th className="p-3">Estado Pedido</th>
-                <th className="p-3">Pago</th>
-                <th className="p-3">Entrega</th>
-                <th className="p-3">Total Bs</th>
-                <th className="p-3">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
-              {data.orders.map((o) => (
-                <tr key={o.id}>
-                  <td className="p-3 font-bold">
-                    <Link href={`/pedido/${o.id}`} className="underline" style={{ color: "var(--accent-cyan)" }}>
-                      {o.orderNumber}
-                    </Link>
-                  </td>
-                  <td className="p-3">{o.customerLabel}</td>
-                  <td className="p-3">{o.status}</td>
-                  <td className="p-3">{o.paymentStatus}</td>
-                  <td className="p-3">{o.deliveryStatus}</td>
-                  <td className="p-3 tabular-nums font-bold">{formatBs(o.totalCents)}</td>
-                  <td className="p-3 flex flex-wrap gap-1.5">
-                    {o.status === "PAID_CONFIRMED" && (
-                      <button type="button" disabled={busy} onClick={() => apiAction(`/api/admin/orders/${o.id}`, "PATCH", { status: "READY_FOR_PICKUP", deliveryStatus: "READY" }, "Pedido marcado como listo.")} className="px-2 py-1 rounded border">
-                        Marcar listo
-                      </button>
-                    )}
-                    {(o.status === "READY_FOR_PICKUP" || o.status === "OUT_FOR_DELIVERY") && (
-                      <button type="button" disabled={busy} onClick={() => apiAction(`/api/admin/orders/${o.id}`, "PATCH", { status: "DELIVERED", deliveryStatus: "DELIVERED" }, "Pedido entregado.")} className="px-2 py-1 rounded" style={{ backgroundColor: "var(--status-ok)", color: "#fff" }}>
-                        Entregar
-                      </button>
-                    )}
-                  </td>
-                </tr>
+        <div className="space-y-6">
+          {/* Top Sales Intelligence KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {/* Card 1: Ventas Concretadas */}
+            <div
+              className="admin-stagger-item rounded-[20px] border p-5 space-y-2 relative overflow-hidden"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "rgba(16, 185, 129, 0.4)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                  Ventas Concretadas
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
+                  <ShoppingBag className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="font-heading text-2xl sm:text-3xl font-black tabular-nums" style={{ color: "var(--text-primary)" }}>
+                {paidOrders.length}{" "}
+                <span className="text-sm font-semibold" style={{ color: "var(--text-muted)" }}>
+                  / {data.orders.length} pedidos
+                </span>
+              </p>
+              <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  {Math.round((paidOrders.length / Math.max(1, data.orders.length)) * 100)}% transacciones pagadas
+                </span>
+              </div>
+            </div>
+
+            {/* Card 2: Total Recaudado en Ventas */}
+            <div
+              className="admin-stagger-item rounded-[20px] border p-5 space-y-2 relative overflow-hidden"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "rgba(6, 182, 212, 0.4)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+                  Total Recaudado en Ventas
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-500">
+                  <DollarSign className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="font-heading text-2xl sm:text-3xl font-black tabular-nums text-cyan-600 dark:text-cyan-400">
+                {formatBs(totalSalesCollectedCents)}
+              </p>
+              <div className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                <TrendingUp className="w-3.5 h-3.5 text-cyan-500" />
+                <span>
+                  Ticket promedio: {formatBs(paidOrders.length > 0 ? Math.round(totalSalesCollectedCents / paidOrders.length) : 0)}
+                </span>
+              </div>
+            </div>
+
+            {/* Card 3: Asesores y Canales Activos */}
+            <div
+              className="admin-stagger-item rounded-[20px] border p-5 space-y-2 relative overflow-hidden"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "rgba(168, 85, 247, 0.4)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                  Asesores y Vendedores
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                  <Users className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="font-heading text-2xl sm:text-3xl font-black tabular-nums" style={{ color: "var(--text-primary)" }}>
+                {sellerStats.length}{" "}
+                <span className="text-sm font-semibold" style={{ color: "var(--text-muted)" }}>
+                  canales / asesores
+                </span>
+              </p>
+              <div className="flex items-center gap-1.5 text-xs text-purple-600 dark:text-purple-400 font-semibold truncate">
+                <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  Líder: {sellerStats[0]?.name || "Equipo Ventas"} ({sellerStats[0]?.count ?? 0} ventas)
+                </span>
+              </div>
+            </div>
+
+            {/* Card 4: Botón de Exportar Reporte PDF */}
+            <div
+              className="admin-stagger-item rounded-[20px] border p-5 flex flex-col justify-between gap-3 relative overflow-hidden"
+              style={{
+                background: "linear-gradient(135deg, rgba(168, 85, 247, 0.12) 0%, rgba(6, 182, 212, 0.12) 100%)",
+                borderColor: "rgba(168, 85, 247, 0.45)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="space-y-1">
+                <span className="text-xs font-black uppercase tracking-wider text-purple-600 dark:text-purple-300">
+                  Reporte Oficial PDF
+                </span>
+                <p className="text-xs leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  Genera informe ejecutivo con NIT, firmas y detalle para gerencia y contabilidad.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPdfReportOpen(true)}
+                className="ct-btn w-full h-11 px-4 rounded-xl text-xs font-black text-white flex items-center justify-center gap-2 shadow-lg transition-transform hover:scale-[1.02]"
+                style={{ background: "linear-gradient(135deg, #8B5CF6 0%, #06B6D4 100%)" }}
+              >
+                <Printer className="w-4 h-4" />
+                <span>Exportar Reporte PDF</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Seller / Staff Performance Breakdown */}
+          <div
+            className="admin-stagger-item rounded-[20px] border p-5 sm:p-6 space-y-4"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+              boxShadow: "var(--shadow-card)",
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+              <div>
+                <h3 className="font-heading text-base font-bold flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
+                  <Users className="w-4 h-4 text-purple-500" />
+                  Rendimiento de Ventas por Vendedor / Responsable
+                </h3>
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                  Atribución directa de ventas, pedidos atendidos y recaudación por asesor comercial
+                </p>
+              </div>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full border" style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}>
+                {sellerStats.length} responsables registrados
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {sellerStats.map((seller) => {
+                const share =
+                  totalSalesCollectedCents > 0
+                    ? Math.round((seller.totalCents / totalSalesCollectedCents) * 100)
+                    : 0;
+                const initials = seller.name
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((w) => w[0])
+                  .join("")
+                  .toUpperCase();
+                return (
+                  <div
+                    key={seller.name}
+                    className="p-3.5 rounded-xl border flex flex-col justify-between gap-3 text-xs"
+                    style={{
+                      backgroundColor: "var(--bg-chassis)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className="w-8 h-8 rounded-full font-bold flex items-center justify-center text-xs shrink-0"
+                          style={{
+                            backgroundColor: "var(--accent-purple-soft)",
+                            color: "var(--accent-purple)",
+                            border: "1px solid rgba(168, 85, 247, 0.3)",
+                          }}
+                        >
+                          {initials}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold truncate" style={{ color: "var(--text-primary)" }}>
+                            {seller.name}
+                          </p>
+                          <span className="text-[10px] font-semibold text-slate-500">
+                            Rol: {seller.role}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-500/15 text-purple-500 border border-purple-500/30">
+                        {seller.count} ventas
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                      <div className="flex items-center justify-between text-xs">
+                        <span style={{ color: "var(--text-muted)" }}>Total recaudado:</span>
+                        <strong className="font-mono text-cyan-600 dark:text-cyan-400">
+                          {formatBs(seller.totalCents)}
+                        </strong>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{
+                            width: `${Math.max(5, share)}%`,
+                            background: "linear-gradient(90deg, #8B5CF6 0%, #06B6D4 100%)",
+                          }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px]" style={{ color: "var(--text-muted)" }}>
+                        <span>Participación</span>
+                        <span>{share}% de las ventas</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Interactive Filter and Search Bar */}
+          <div
+            className="admin-stagger-item rounded-[20px] border p-4 sm:p-5 space-y-3"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+              boxShadow: "var(--shadow-card)",
+            }}
+          >
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: "var(--text-muted)" }} />
+                <input
+                  type="text"
+                  placeholder="Buscar por N° pedido, cliente, asesor responsable o producto..."
+                  value={orderSearchQuery}
+                  onChange={(e) => setOrderSearchQuery(e.target.value)}
+                  className="w-full h-11 pl-10 pr-4 rounded-xl border text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-chassis)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <select
+                  value={orderSellerFilter}
+                  onChange={(e) => setOrderSellerFilter(e.target.value)}
+                  className="h-11 px-3 rounded-xl border text-xs font-semibold"
+                  style={{
+                    backgroundColor: "var(--bg-chassis)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <option value="ALL">Todos los asesores</option>
+                  {sellerStats.map((s) => (
+                    <option key={s.name} value={s.name}>
+                      {s.name} ({s.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Status Quick Filter Pills */}
+            <div className="flex flex-wrap gap-2 text-xs">
+              {[
+                { id: "ALL", label: `Todos (${data.orders.length})` },
+                { id: "PAID_CONFIRMED", label: "Confirmados / Pagados" },
+                { id: "READY_FOR_PICKUP", label: "Listos para entrega" },
+                { id: "OUT_FOR_DELIVERY", label: "En camino" },
+                { id: "DELIVERED", label: "Entregados" },
+                { id: "PAYMENT_UNDER_REVIEW", label: "Revisión de pago" },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setOrderStatusFilter(pill.id)}
+                  className="px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all"
+                  style={
+                    orderStatusFilter === pill.id
+                      ? {
+                          backgroundColor: "var(--accent-cyan)",
+                          borderColor: "var(--accent-cyan)",
+                          color: "var(--accent-cyan-ink)",
+                        }
+                      : {
+                          backgroundColor: "var(--bg-chassis)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-secondary)",
+                        }
+                  }
+                >
+                  {pill.label}
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </div>
+
+          {/* Styled Orders Table */}
+          <div
+            className="admin-stagger-item rounded-[20px] border overflow-hidden"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-subtle)",
+              boxShadow: "var(--shadow-card)",
+            }}
+          >
+            <div className="p-4 border-b flex items-center justify-between gap-3" style={{ borderColor: "var(--border-subtle)" }}>
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-cyan-500" />
+                <h3 className="font-heading text-sm font-bold" style={{ color: "var(--text-primary)" }}>
+                  Listado de Ventas y Pedidos ({filteredOrders.length})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPdfReportOpen(true)}
+                className="ct-btn h-8 px-3 rounded-lg border text-xs font-bold flex items-center gap-1.5"
+                style={{
+                  borderColor: "rgba(168, 85, 247, 0.4)",
+                  backgroundColor: "rgba(168, 85, 247, 0.1)",
+                  color: "#A855F7",
+                }}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Imprimir reporte PDF
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr
+                    className="border-b text-[11px] uppercase tracking-wider font-bold"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--bg-chassis)",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <th className="p-3.5">Pedido</th>
+                    <th className="p-3.5">Cliente</th>
+                    <th className="p-3.5">Vendedor / Responsable</th>
+                    <th className="p-3.5">Productos</th>
+                    <th className="p-3.5">Entrega</th>
+                    <th className="p-3.5">Estado</th>
+                    <th className="p-3.5">Pago</th>
+                    <th className="p-3.5 text-right">Total Bs</th>
+                    <th className="p-3.5 text-center">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
+                  {filteredOrders.map((o) => {
+                    const initials = o.customerLabel
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((w) => w[0])
+                      .join("")
+                      .toUpperCase();
+                    return (
+                      <tr
+                        key={o.id}
+                        className="transition-colors hover:bg-slate-500/5"
+                      >
+                        {/* Order Number & Date */}
+                        <td className="p-3.5">
+                          <Link
+                            href={`/pedido/${o.id}`}
+                            className="font-mono font-bold text-xs underline block"
+                            style={{ color: "var(--accent-cyan)" }}
+                          >
+                            {o.orderNumber}
+                          </Link>
+                          <span className="text-[11px] block mt-0.5" style={{ color: "var(--text-muted)" }}>
+                            {formatDateLaPaz(new Date(o.createdAt), false)}
+                          </span>
+                        </td>
+
+                        {/* Customer */}
+                        <td className="p-3.5">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="w-7 h-7 rounded-full font-bold text-[10px] flex items-center justify-center shrink-0"
+                              style={{
+                                backgroundColor: "var(--accent-cyan-soft)",
+                                color: "var(--accent-cyan)",
+                                border: "1px solid rgba(6, 182, 212, 0.3)",
+                              }}
+                            >
+                              {initials}
+                            </div>
+                            <div className="min-w-0">
+                              <span className="font-bold block truncate max-w-[130px]" style={{ color: "var(--text-primary)" }}>
+                                {o.customerLabel}
+                              </span>
+                              {o.customerEmail && o.customerEmail !== "—" && (
+                                <span className="text-[10px] block truncate max-w-[130px]" style={{ color: "var(--text-muted)" }}>
+                                  {o.customerEmail}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Seller / Staff Handler */}
+                        <td className="p-3.5">
+                          <div className="space-y-0.5">
+                            <span className="font-semibold block truncate max-w-[130px]" style={{ color: "var(--text-primary)" }}>
+                              {o.sellerName || "Tienda Web"}
+                            </span>
+                            <span
+                              className="inline-block px-1.5 py-0.2 rounded text-[10px] font-bold"
+                              style={{
+                                backgroundColor:
+                                  o.sellerRole === "ADMIN"
+                                    ? "rgba(168, 85, 247, 0.15)"
+                                    : o.sellerRole === "SALES"
+                                    ? "rgba(6, 182, 212, 0.15)"
+                                    : "rgba(148, 163, 184, 0.15)",
+                                color:
+                                  o.sellerRole === "ADMIN"
+                                    ? "#A855F7"
+                                    : o.sellerRole === "SALES"
+                                    ? "#06B6D4"
+                                    : "#64748B",
+                              }}
+                            >
+                              {o.sellerRole || "CANAL WEB"}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Products Summary */}
+                        <td className="p-3.5 max-w-[180px]">
+                          <div className="flex items-center gap-2">
+                            {o.firstProductImage && (
+                              <img
+                                src={o.firstProductImage}
+                                alt="Producto"
+                                className="w-8 h-8 rounded-lg object-contain border p-0.5 shrink-0 bg-white"
+                                style={{ borderColor: "var(--border-subtle)" }}
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-medium" style={{ color: "var(--text-primary)" }}>
+                                {o.itemsSummary || `${o.itemCount ?? 1} producto(s)`}
+                              </p>
+                              <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                                {o.itemCount ?? 1} unidad(es)
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Delivery Method */}
+                        <td className="p-3.5 text-xs">
+                          <span className="font-semibold block" style={{ color: "var(--text-secondary)" }}>
+                            {o.deliveryMethod === "PICKUP_POTOSI"
+                              ? "Recojo Tienda"
+                              : o.deliveryMethod === "LOCAL_DELIVERY"
+                              ? "Delivery Potosí"
+                              : "Envío Nacional"}
+                          </span>
+                          <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
+                            Estado: {o.deliveryStatus}
+                          </span>
+                        </td>
+
+                        {/* Order Status */}
+                        <td className="p-3.5">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                              o.status === "DELIVERED"
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                                : o.status === "PAID_CONFIRMED" || o.status === "READY_FOR_PICKUP"
+                                ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30"
+                                : o.status === "CANCELLED"
+                                ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30"
+                                : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30"
+                            }`}
+                          >
+                            {o.status === "DELIVERED" && <CheckCircle2 className="w-3 h-3" />}
+                            {o.status === "OUT_FOR_DELIVERY" && <Truck className="w-3 h-3" />}
+                            {o.status}
+                          </span>
+                        </td>
+
+                        {/* Payment Status */}
+                        <td className="p-3.5">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                              o.paymentStatus === "APPROVED"
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                            }`}
+                          >
+                            {o.paymentStatus}
+                          </span>
+                        </td>
+
+                        {/* Total Amount */}
+                        <td className="p-3.5 text-right font-mono font-bold tabular-nums text-xs" style={{ color: "var(--text-primary)" }}>
+                          {formatBs(o.totalCents)}
+                        </td>
+
+                        {/* Action Buttons */}
+                        <td className="p-3.5 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            {o.status === "PAID_CONFIRMED" && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiAction(
+                                    `/api/admin/orders/${o.id}`,
+                                    "PATCH",
+                                    { status: "READY_FOR_PICKUP", deliveryStatus: "READY" },
+                                    "Pedido marcado como listo."
+                                  )
+                                }
+                                className="px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors hover:bg-cyan-500/10"
+                                style={{ borderColor: "var(--accent-cyan)", color: "var(--accent-cyan)" }}
+                              >
+                                Marcar listo
+                              </button>
+                            )}
+                            {(o.status === "READY_FOR_PICKUP" || o.status === "OUT_FOR_DELIVERY") && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  apiAction(
+                                    `/api/admin/orders/${o.id}`,
+                                    "PATCH",
+                                    { status: "DELIVERED", deliveryStatus: "DELIVERED" },
+                                    "Pedido entregado."
+                                  )
+                                }
+                                className="px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-sm"
+                                style={{ backgroundColor: "var(--status-ok)" }}
+                              >
+                                Entregar
+                              </button>
+                            )}
+                            <Link
+                              href={`/pedido/${o.id}`}
+                              className="px-2 py-1 rounded-lg border text-xs font-semibold"
+                              style={{ borderColor: "var(--border-subtle)", color: "var(--text-secondary)" }}
+                            >
+                              Ver
+                            </Link>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1722,11 +2318,21 @@ export function AdminDashboardClient({
             </a>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="ct-btn h-10 px-4 rounded-lg border font-semibold"
+              onClick={() => setPdfReportOpen(true)}
+              className="ct-btn h-10 px-5 rounded-lg font-bold text-white inline-flex items-center gap-2 shadow-md transition-transform hover:scale-[1.02]"
+              style={{ background: "linear-gradient(135deg, #8B5CF6 0%, #4F46E5 100%)" }}
+            >
+              <FileText className="w-4 h-4" />
+              Exportar Reporte PDF Estilizado
+            </button>
+            <button
+              type="button"
+              onClick={() => setPdfReportOpen(true)}
+              className="ct-btn h-10 px-4 rounded-lg border font-semibold inline-flex items-center gap-1.5"
               style={{ borderColor: "var(--border-subtle)" }}
             >
-              Imprimir vista / Guardar PDF
+              <Printer className="w-4 h-4" />
+              Imprimir vista ejecutiva
             </button>
           </div>
         </div>
@@ -1762,6 +2368,14 @@ export function AdminDashboardClient({
           </AdminViewTransition>
         </div>
       </div>
+
+      <AdminPdfReport
+        isOpen={pdfReportOpen}
+        onClose={() => setPdfReportOpen(false)}
+        orders={data.orders}
+        canSeeFinance={data.canSeeFinance}
+        currentUserName={data.currentUser.name}
+      />
     </div>
   );
 }

@@ -499,7 +499,7 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
                 className="p-3 rounded-lg border"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
-                Empresas B2B
+                Cotización para Empresas
               </Link>
               {user && (user.role === "ADMIN" || user.role === "SALES" || user.role === "TECH") && (
                 <Link

@@ -35,7 +35,7 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
             <li><Link href="/arma-tu-pc" className="hover:underline">Configurador Arma tu PC</Link></li>
             <li><Link href="/servicios" className="hover:underline">Servicios técnicos y citas</Link></li>
             <li><Link href="/seguimiento" className="hover:underline">Seguimiento de órdenes</Link></li>
-            <li><Link href="/empresas" className="hover:underline">Atención B2B / Instituciones</Link></li>
+            <li><Link href="/empresas" className="hover:underline">Cotización para Empresas / Instituciones</Link></li>
           </ul>
         </div>
 

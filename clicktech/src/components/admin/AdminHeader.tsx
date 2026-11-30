@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ChevronRight,
   Download,
+  FileText,
   Menu,
   Moon,
   RefreshCw,
@@ -23,6 +24,7 @@ interface AdminHeaderProps {
   canSeeFinance: boolean;
   onRefresh: () => void;
   onOpenMobileMenu: () => void;
+  onOpenPdfReport?: () => void;
 }
 
 export function AdminHeader({
@@ -31,6 +33,7 @@ export function AdminHeader({
   canSeeFinance,
   onRefresh,
   onOpenMobileMenu,
+  onOpenPdfReport,
 }: AdminHeaderProps) {
   const { theme, toggleTheme } = useStore();
   const { enabled: soundEnabled, toggleSound, playClick, playTransition } = useUISound();
@@ -172,6 +175,27 @@ export function AdminHeader({
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Actualizar datos</span>
         </button>
+
+        {onOpenPdfReport && (
+          <button
+            type="button"
+            data-sound="none"
+            onClick={() => {
+              playTransition();
+              onOpenPdfReport();
+            }}
+            className="ct-btn h-10 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border shadow-sm transition-all hover:scale-[1.02]"
+            style={{
+              borderColor: "#A855F7",
+              background: "linear-gradient(135deg, rgba(168, 85, 247, 0.22) 0%, rgba(99, 102, 241, 0.22) 100%)",
+              color: "var(--text-primary)",
+            }}
+            title="Generar e imprimir reporte oficial de ventas en PDF"
+          >
+            <FileText className="w-3.5 h-3.5 text-purple-400" />
+            <span>Exportar PDF</span>
+          </button>
+        )}
 
         <a
           href="/api/admin/reports?format=csv"

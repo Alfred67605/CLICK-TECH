@@ -114,6 +114,7 @@ export interface CreateOrderInput {
   deliveryAddressSnapshot?: Record<string, unknown> | null;
   paymentMethod: PaymentMethod;
   includeAssembly?: boolean;
+  isClickTechWarrantyClient?: boolean;
   sourceQuoteId?: string | null;
   notes?: string | null;
   items: CreateOrderItemInput[];
@@ -238,7 +239,7 @@ export async function createOrderTransactional(input: CreateOrderInput) {
           400
         );
       }
-      deliveryFeeCents = zone.feeCents;
+      deliveryFeeCents = input.isClickTechWarrantyClient ? 0 : zone.feeCents;
       resolvedZoneId = zone.id;
     }
 

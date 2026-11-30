@@ -14,10 +14,50 @@ import {
   ShieldCheck,
   Store,
   Wrench,
+  Zap,
 } from "lucide-react";
 import { SERVICE_STATUS_LABELS } from "@/lib/domain/service-rules";
 import { ORDER_STATUS_META, STORE_LOCATION } from "@/lib/domain/status-labels";
 import type { ServiceOrderStatus } from "@prisma/client";
+
+const ACTIVE_DISPATCH_EXAMPLES = [
+  {
+    orderNumber: "CT-2026-35E39F",
+    guestCode: "A7F2-901C",
+    productName: "PC Gamer Equilibrada — Ryzen 5 5600 + RTX 4060",
+    productImage: "/images/products/ct-pc-equilibrada.webp",
+    customer: "Javier C. · Potosí",
+    destination: "Zona San Roque (Calle Chayanta)",
+    statusLabel: "En reparto motorizado",
+    statusBadgeColor: "#0284C7",
+    statusBg: "rgba(2, 132, 199, 0.12)",
+    deliveryType: "Delivery Potosí",
+  },
+  {
+    orderNumber: "CT-2026-78B12A",
+    guestCode: "B8C3-441D",
+    productName: "Laptop Gamer Acer Nitro V 15 ANV15-51",
+    productImage: "/images/products/ct-lap-nitro-v15.webp",
+    customer: "Mariana A. · Potosí",
+    destination: "Tienda ClickTech Calle Oruro",
+    statusLabel: "Listo para entrega",
+    statusBadgeColor: "#10B981",
+    statusBg: "rgba(16, 185, 129, 0.12)",
+    deliveryType: "Recojo en Tienda",
+  },
+  {
+    orderNumber: "CT-2026-92C55E",
+    guestCode: "C9D4-552E",
+    productName: "Monitor Curvo Samsung Odyssey G5 27\" QHD",
+    productImage: "/images/products/ct-mon-odyssey-g5.webp",
+    customer: "Roberto T. · Sucre",
+    destination: "Terminal de Buses Sucre (Encomienda Flota)",
+    statusLabel: "En tránsito interdepartamental",
+    statusBadgeColor: "#8B5CF6",
+    statusBg: "rgba(139, 92, 246, 0.12)",
+    deliveryType: "Envío Nacional",
+  },
+];
 
 export function TrackingHubClient({
   userServices,
@@ -51,6 +91,20 @@ export function TrackingHubClient({
     if (!q) return;
     const c = orderCode.trim();
     router.push(`/pedido/${encodeURIComponent(q)}${c ? `?code=${encodeURIComponent(c)}` : ""}`);
+  }
+
+  function handleAutocomplete(orderNumber: string, guestCode: string, autoNavigate = false) {
+    setOrderQuery(orderNumber);
+    setOrderCode(guestCode);
+    if (autoNavigate) {
+      router.push(`/pedido/${encodeURIComponent(orderNumber)}?code=${encodeURIComponent(guestCode)}`);
+    } else {
+      const el = document.getElementById("trk-order-id");
+      if (el) {
+        el.focus();
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
   }
 
   return (
@@ -117,6 +171,114 @@ export function TrackingHubClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Main Large Interactive Search + Lists */}
         <div className="lg:col-span-7 space-y-6">
+          {mode === "order" && (
+            <div
+              className="rounded-2xl border p-5 sm:p-6 space-y-4"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-strong)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold" style={{ backgroundColor: "rgba(2, 132, 199, 0.12)", color: "#0284C7" }}>
+                    <Zap className="w-3.5 h-3.5" />
+                    Envíos y Despachos Activos
+                  </div>
+                  <h3 className="font-heading text-lg font-bold mt-1">
+                    Pedidos en Tránsito y Entrega — Clic para Autocompletar
+                  </h3>
+                </div>
+                <span className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
+                  Potosí y Envíos Nacionales
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {ACTIVE_DISPATCH_EXAMPLES.map((ex) => (
+                  <div
+                    key={ex.orderNumber}
+                    className="rounded-xl border p-3 flex flex-col justify-between gap-3 text-xs transition-all hover:shadow-md"
+                    style={{
+                      backgroundColor: "var(--bg-chassis)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                          style={{ backgroundColor: ex.statusBg, color: ex.statusBadgeColor }}
+                        >
+                          {ex.statusLabel}
+                        </span>
+                        <span className="text-[10px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                          {ex.deliveryType}
+                        </span>
+                      </div>
+
+                      <div className="flex gap-2.5 items-center">
+                        <img
+                          src={ex.productImage}
+                          alt={ex.productName}
+                          className="w-12 h-12 rounded-lg object-contain border p-1 shrink-0"
+                          style={{ backgroundColor: "#FFFFFF", borderColor: "var(--border-subtle)" }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-[11px] line-clamp-2 leading-snug" style={{ color: "var(--text-primary)" }}>
+                            {ex.productName}
+                          </p>
+                          <p className="text-[10px] truncate mt-0.5" style={{ color: "var(--text-muted)" }}>
+                            {ex.destination}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-2 rounded-lg border text-[11px] font-mono space-y-0.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+                        <div className="flex justify-between">
+                          <span style={{ color: "var(--text-muted)" }}>Pedido:</span>
+                          <strong className="text-cyan-600 dark:text-cyan-400">{ex.orderNumber}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span style={{ color: "var(--text-muted)" }}>Código:</span>
+                          <span className="font-semibold">{ex.guestCode}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleAutocomplete(ex.orderNumber, ex.guestCode, true)}
+                        className="ct-btn w-full h-8 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
+                        style={{
+                          backgroundColor: "var(--accent-cyan)",
+                          color: "var(--accent-cyan-ink)",
+                        }}
+                      >
+                        <Zap className="w-3.5 h-3.5" />
+                        Autocompletar y Rastrear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleAutocomplete(ex.orderNumber, ex.guestCode, false)}
+                        className="ct-btn w-full h-7 rounded-lg border text-[11px] font-semibold flex items-center justify-center"
+                        style={{
+                          borderColor: "var(--border-subtle)",
+                          backgroundColor: "var(--bg-surface)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        Rellenar en formulario
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {mode === "order" ? (
             <form
               onSubmit={handleOrderSubmit}
@@ -135,6 +297,28 @@ export function TrackingHubClient({
                 <p className="text-xs sm:text-sm" style={{ color: "var(--text-muted)" }}>
                   Ingresa tu código de pedido (ej. <span className="font-mono">CT-2026-...</span>) y, si compraste como invitado, el código de verificación.
                 </p>
+              </div>
+
+              {/* One-click quick pills */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-semibold flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
+                  <Zap className="w-3 h-3 text-cyan-500" /> Autocompletar pedido activo:
+                </span>
+                {ACTIVE_DISPATCH_EXAMPLES.map((ex) => (
+                  <button
+                    key={ex.orderNumber}
+                    type="button"
+                    onClick={() => handleAutocomplete(ex.orderNumber, ex.guestCode, false)}
+                    className="px-2 py-0.5 rounded-md border text-[11px] font-mono hover:opacity-90 transition-opacity"
+                    style={{
+                      backgroundColor: "var(--bg-chassis)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--accent-cyan)",
+                    }}
+                  >
+                    {ex.orderNumber} ({ex.destination.split(" ")[0]})
+                  </button>
+                ))}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

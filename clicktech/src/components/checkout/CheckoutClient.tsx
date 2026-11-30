@@ -61,6 +61,8 @@ export function CheckoutClient({
   const [deliveryMethod, setDeliveryMethod] = useState<
     "PICKUP_POTOSI" | "LOCAL_DELIVERY" | "DELIVERY_QUOTE_REQUESTED"
   >("PICKUP_POTOSI");
+  const [isClickTechWarrantyClient, setIsClickTechWarrantyClient] = useState(false);
+  const [clientWarrantyRef, setClientWarrantyRef] = useState("");
   const [deliveryZoneId, setDeliveryZoneId] = useState(
     zones.find((z) => z.feeCents !== null)?.id ?? ""
   );
@@ -96,8 +98,9 @@ export function CheckoutClient({
 
   const deliveryFeeCents = useMemo(() => {
     if (deliveryMethod !== "LOCAL_DELIVERY") return 0;
+    if (isClickTechWarrantyClient) return 0;
     return selectedZone?.feeCents ?? 0;
-  }, [deliveryMethod, selectedZone]);
+  }, [deliveryMethod, isClickTechWarrantyClient, selectedZone]);
 
   const activeAssemblyCents = includeAssembly ? assemblyFeeCents : 0;
   const totalEstimatedCents = subtotalCents + activeAssemblyCents + deliveryFeeCents;
@@ -211,8 +214,10 @@ export function CheckoutClient({
                 },
           paymentMethod: backendPaymentMethod,
           includeAssembly,
+          isClickTechWarrantyClient,
           notes: [
             guestCi ? `CI Receptor: ${guestCi}` : null,
+            isClickTechWarrantyClient ? `Cliente ClickTech con Garantía: ${clientWarrantyRef || "Sí"}` : null,
             paymentNote,
             deliveryMethod === "DELIVERY_QUOTE_REQUESTED"
               ? `Envío Nacional a ${nationalDept} (Terminal/Agencia: ${nationalTerminal || "Central"})`
@@ -532,29 +537,105 @@ export function CheckoutClient({
               )}
 
               {deliveryMethod === "LOCAL_DELIVERY" && (
-                <div className="space-y-3">
-                  <label className="block text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
-                    Zona tarifaria en Potosí:
+                <div
+                  className="space-y-4 p-4 rounded-xl border"
+                  style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)" }}
+                >
+                  <label className="block text-xs font-bold uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>
+                    1. ¿Compraste tu PC o componentes anteriormente en ClickTech?
                   </label>
-                  <select
-                    aria-label="Zona de entrega en Potosí"
-                    value={deliveryZoneId}
-                    onChange={(e) => setDeliveryZoneId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border text-sm"
-                    style={{
-                      backgroundColor: "var(--bg-chassis)",
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--text-primary)",
-                    }}
-                  >
-                    {zones
-                      .filter((z) => z.feeCents !== null)
-                      .map((z) => (
-                        <option key={z.id} value={z.id}>
-                          {z.name} — {formatBs(z.feeCents)}
-                        </option>
-                      ))}
-                  </select>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <label
+                      className="p-3.5 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all"
+                      style={{
+                        backgroundColor: isClickTechWarrantyClient ? "rgba(16, 185, 129, 0.1)" : "var(--bg-surface)",
+                        borderColor: isClickTechWarrantyClient ? "var(--status-ok)" : "var(--border-subtle)",
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="customerClassification"
+                        checked={isClickTechWarrantyClient}
+                        onChange={() => setIsClickTechWarrantyClient(true)}
+                        className="mt-0.5 accent-emerald-500"
+                      />
+                      <div className="space-y-1">
+                        <span className="font-bold flex items-center gap-1.5" style={{ color: isClickTechWarrantyClient ? "var(--status-ok)" : "var(--text-primary)" }}>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          Sí, soy Cliente ClickTech
+                        </span>
+                        <p className="text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                          Visita y entrega bonificada por Garantía ClickTech. Costo de traslado: <strong className="text-emerald-500">GRATIS (Bs 0)</strong>.
+                        </p>
+                      </div>
+                    </label>
+
+                    <label
+                      className="p-3.5 rounded-xl border cursor-pointer flex items-start gap-2.5 transition-all"
+                      style={{
+                        backgroundColor: !isClickTechWarrantyClient ? "rgba(2, 132, 199, 0.1)" : "var(--bg-surface)",
+                        borderColor: !isClickTechWarrantyClient ? "var(--accent-cyan)" : "var(--border-subtle)",
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name="customerClassification"
+                        checked={!isClickTechWarrantyClient}
+                        onChange={() => setIsClickTechWarrantyClient(false)}
+                        className="mt-0.5 accent-cyan-500"
+                      />
+                      <div className="space-y-1">
+                        <span className="font-bold flex items-center gap-1.5" style={{ color: !isClickTechWarrantyClient ? "var(--accent-cyan)" : "var(--text-primary)" }}>
+                          <Truck className="w-4 h-4 text-cyan-500" />
+                          Cliente General («Cliente Nuevo»)
+                        </span>
+                        <p className="text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                          Equipo adquirido externamente o primera compra. Tarifa de traslado según zona: <strong>{formatBs(selectedZone?.feeCents ?? 1500)}</strong>.
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+
+                  {isClickTechWarrantyClient && (
+                    <div className="p-3 rounded-lg border text-xs space-y-1.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "rgba(16, 185, 129, 0.3)" }}>
+                      <label className="block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        Nro. de Factura, Ticket anterior o Teléfono registrado (opcional para validación rápida):
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej. Factura #4029 o Celular 67605477"
+                        value={clientWarrantyRef}
+                        onChange={(e) => setClientWarrantyRef(e.target.value)}
+                        className="w-full h-9 px-3 rounded-lg border text-xs"
+                        style={{ backgroundColor: "var(--bg-chassis)", borderColor: "var(--border-subtle)" }}
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-2 pt-1">
+                    <label className="block text-xs font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      2. Selecciona tu zona o barrio en Potosí:
+                    </label>
+                    <select
+                      aria-label="Zona de entrega en Potosí"
+                      value={deliveryZoneId}
+                      onChange={(e) => setDeliveryZoneId(e.target.value)}
+                      className="w-full h-10 px-3 rounded-lg border text-sm"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      {zones
+                        .filter((z) => z.feeCents !== null)
+                        .map((z) => (
+                          <option key={z.id} value={z.id}>
+                            {z.name} — {isClickTechWarrantyClient ? "GRATIS (Bs 0) por Garantía" : `Tarifa: ${formatBs(z.feeCents)}`}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
                 </div>
               )}
 
@@ -1182,10 +1263,19 @@ export function CheckoutClient({
               </div>
             )}
             <div className="flex justify-between">
-              <span style={{ color: "var(--text-secondary)" }}>Envío</span>
-              <span className="tabular-nums font-semibold">
-                {deliveryMethod === "DELIVERY_QUOTE_REQUESTED"
-                  ? "Por cotizar"
+              <span style={{ color: "var(--text-secondary)" }}>
+                {deliveryMethod === "LOCAL_DELIVERY" ? "Delivery Potosí" : "Envío"}
+              </span>
+              <span
+                className="tabular-nums font-semibold"
+                style={isClickTechWarrantyClient && deliveryMethod === "LOCAL_DELIVERY" ? { color: "var(--status-ok)" } : {}}
+              >
+                {deliveryMethod === "PICKUP_POTOSI"
+                  ? "Bs 0 (Recojo tienda)"
+                  : deliveryMethod === "DELIVERY_QUOTE_REQUESTED"
+                  ? "Por cotizar (Flota)"
+                  : isClickTechWarrantyClient
+                  ? "GRATIS (Bs 0 — Cliente ClickTech)"
                   : formatBs(deliveryFeeCents)}
               </span>
             </div>

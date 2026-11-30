@@ -213,10 +213,10 @@ export default function EmpresasPage() {
             }}
           >
             <Building2 className="w-3.5 h-3.5" />
-            Atención Corporativa B2B · Potosí & Bolivia
+            Cotización para Empresas · Potosí & Bolivia
           </div>
           <h1 className="font-display text-2xl sm:text-4xl font-black tracking-tight" style={{ color: "var(--text-primary)" }}>
-            Soluciones B2B para Empresas e Instituciones
+            Cotización para Empresas e Instituciones
           </h1>
           <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
             Elige uno de nuestros equipos completos sugeridos (con monitor, teclado, mouse y audio incluidos) o arma tu lote a medida. Haz clic en cualquier paquete para cotizar en una ventana rápida.
@@ -230,7 +230,7 @@ export default function EmpresasPage() {
           style={{ background: "linear-gradient(135deg, #8B5CF6 0%, #4F46E5 100%)" }}
         >
           <Plus className="w-4 h-4" />
-          Cotización personalizada B2B
+          Cotización para Empresas
         </button>
       </section>
 
@@ -423,7 +423,7 @@ export default function EmpresasPage() {
             >
               <div className="space-y-0.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-white/85">
-                  Cotización Formal Corporativa B2B
+                  Cotización Formal para Empresas
                 </span>
                 <h2 id="b2b-modal-title" className="font-display text-lg sm:text-xl font-black">
                   {selectedPackTitle ? `Cotizar: ${selectedPackTitle}` : "Solicitar Proforma Empresarial"}
@@ -431,7 +431,7 @@ export default function EmpresasPage() {
               </div>
               <button
                 type="button"
-                aria-label="Cerrar ventana B2B"
+                aria-label="Cerrar ventana de cotización"
                 onClick={() => setModalOpen(false)}
                 className="w-9 h-9 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center shrink-0"
               >
@@ -611,7 +611,7 @@ export default function EmpresasPage() {
                       className="ct-btn h-11 px-6 rounded-xl text-sm font-black text-white shadow-lg"
                       style={{ background: "linear-gradient(135deg, #8B5CF6 0%, #4F46E5 100%)" }}
                     >
-                      {submitting ? "Registrando solicitud..." : "Enviar solicitud B2B"}
+                      {submitting ? "Registrando solicitud..." : "Enviar solicitud de cotización"}
                     </button>
                   </div>
                 </form>

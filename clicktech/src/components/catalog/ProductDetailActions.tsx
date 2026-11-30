@@ -156,11 +156,11 @@ export function ProductDetailActions({
           const productUrl = `${publicOrigin}/producto/${product.slug}`;
           const waText = [
             `Hola ClickTech (+591 67605477), consulto por este producto:`,
-            `📦 *${product.name}*`,
-            `🏷️ SKU: ${product.sku} · Categoría: ${product.categoryName}`,
-            `💵 Precio publicado: *${formatBsCompact(product.priceCents)}*`,
-            `📍 Tienda: Calle Oruro, Zona Central, Potosí`,
-            `🔗 Ficha e imagen del producto: ${productUrl}`,
+            `❖ ${product.name}`,
+            `❖ SKU: ${product.sku} · Categoría: ${product.categoryName}`,
+            `❖ Precio publicado: ${formatBsCompact(product.priceCents)}`,
+            `❖ Tienda: Calle Oruro, Zona Central, Potosí`,
+            `❖ Ficha e imagen del producto: ${productUrl}`,
           ].join("\n");
 
           return (

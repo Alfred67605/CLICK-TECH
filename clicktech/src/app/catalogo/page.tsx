@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getAvailableStock } from "@/lib/domain/inventory-orders";
 import { CatalogExplorer, type CatalogItem } from "@/components/catalog/CatalogExplorer";
+import { PotosiRouteCalculator } from "@/components/maps/PotosiRouteCalculator";
 
 export const dynamic = "force-dynamic";
 
@@ -57,12 +58,17 @@ export default async function CatalogoPage({
   }));
 
   return (
-    <CatalogExplorer
-      initialProducts={products}
-      categories={categories}
-      brands={brands}
-      initialQuery={sp.q ?? ""}
-      initialCategory={sp.category ?? ""}
-    />
+    <>
+      <CatalogExplorer
+        initialProducts={products}
+        categories={categories}
+        brands={brands}
+        initialQuery={sp.q ?? ""}
+        initialCategory={sp.category ?? ""}
+      />
+      <section id="calculador-potosi" className="ct-container pb-12 pt-4">
+        <PotosiRouteCalculator />
+      </section>
+    </>
   );
 }

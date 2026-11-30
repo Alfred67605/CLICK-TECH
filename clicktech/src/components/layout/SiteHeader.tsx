@@ -183,7 +183,7 @@ export function SiteHeader({ initialUser }: { initialUser: AuthUserSummary | nul
             <img
               src="/brand/logo_trimmed.png"
               alt="ClickTech — Tecnología a tu medida"
-              className="h-10 w-auto object-contain"
+              className="h-11 sm:h-12 w-auto object-contain"
             />
           </Link>
 

@@ -3,15 +3,20 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   Flame,
   HardDrive,
   Headphones,
   Laptop,
   Layers,
+  LayoutGrid,
   Menu,
   Monitor,
+  Percent,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -22,7 +27,49 @@ import {
 } from "lucide-react";
 import { ProductCard, type ProductCardData } from "@/components/catalog/ProductCard";
 import { CatalogCarousel } from "@/components/catalog/CatalogCarousel";
+import { getProductReleaseYear } from "@/lib/ui/spec-component-image";
 import { useUISound } from "@/hooks/useUISound";
+
+export type CatalogViewMode =
+  | "blocks"
+  | "discounts"
+  | "newest"
+  | "systems"
+  | "components"
+  | "peripherals"
+  | "all";
+
+const PAGE_SIZE = 15;
+
+const NEW_MODEL_SKUS = new Set([
+  "CT-CPU-R7-7800X3D",
+  "CT-CPU-I7-14700K",
+  "CT-GPU-RTX4080S",
+  "CT-GPU-RX7800XT",
+  "CT-RAM-CORSAIR-64D5",
+  "CT-RAM-FURY-32D4",
+  "CT-SSD-990PRO-2TB",
+  "CT-SSD-SN770-1TB",
+  "CT-LAP-ROG-STRIX-G16",
+  "CT-LAP-LEGION-SLIM5",
+  "CT-MON-LG-27GS75Q",
+  "CT-PER-SUPERLIGHT-2",
+  "CT-PER-CLOUD-III",
+  "CT-PC-ULTRA-4K",
+]);
+
+const COMPONENT_SLUGS = new Set([
+  "procesadores",
+  "tarjetas-graficas",
+  "memorias-ram",
+  "almacenamiento",
+  "placas-madre",
+  "fuentes",
+  "gabinetes",
+  "refrigeracion",
+]);
+
+const PERIPHERAL_SLUGS = new Set(["monitores", "perifericos", "accesorios"]);
 
 export interface CatalogItem extends ProductCardData {
   brandSlug: string;
@@ -56,6 +103,8 @@ export function CatalogExplorer({
   const [maxBs, setMaxBs] = useState("");
   const [sort, setSort] = useState("featured");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<CatalogViewMode>("blocks");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -122,6 +171,42 @@ export function CatalogExplorer({
     [initialProducts]
   );
 
+  const discountItems = useMemo(
+    () =>
+      initialProducts.filter((p) => p.promoPriceCents !== null && p.promoPriceCents < p.priceCents),
+    [initialProducts]
+  );
+
+  const newestItems = useMemo(
+    () =>
+      initialProducts.filter(
+        (p) => NEW_MODEL_SKUS.has(p.sku) || getProductReleaseYear(p) >= 2024
+      ),
+    [initialProducts]
+  );
+
+  const systemsItems = useMemo(() => {
+    const prebuilt = initialProducts.filter((p) => p.isPrebuiltPc);
+    const laptops = initialProducts.filter((p) => !p.isPrebuiltPc && p.categorySlug === "laptops");
+    return [...prebuilt, ...laptops];
+  }, [initialProducts]);
+
+  const componentItems = useMemo(
+    () => initialProducts.filter((p) => COMPONENT_SLUGS.has(p.categorySlug)),
+    [initialProducts]
+  );
+
+  const peripheralItems = useMemo(
+    () => initialProducts.filter((p) => PERIPHERAL_SLUGS.has(p.categorySlug)),
+    [initialProducts]
+  );
+
+  function selectViewMode(next: CatalogViewMode) {
+    playClick();
+    setViewMode(next);
+    setPage(1);
+  }
+
   function resetAll() {
     playClick();
     setQ("");
@@ -133,6 +218,8 @@ export function CatalogExplorer({
     setBlackFridayOnly(false);
     setMaxBs("");
     setSort("featured");
+    setViewMode("blocks");
+    setPage(1);
     router.replace("/catalogo");
   }
 
@@ -140,6 +227,105 @@ export function CatalogExplorer({
     playTransition();
     setDrawerOpen(next);
   }
+
+  const hasQueryOrFilters = Boolean(
+    q.trim() ||
+      category ||
+      brand ||
+      socket ||
+      ramGen ||
+      inStockOnly ||
+      blackFridayOnly ||
+      maxBs ||
+      sort !== "featured"
+  );
+
+  const showBlocksLayout = !hasQueryOrFilters && viewMode === "blocks";
+
+  const activeCollectionItems = useMemo(() => {
+    if (hasQueryOrFilters) return filtered;
+    switch (viewMode) {
+      case "discounts":
+        return discountItems;
+      case "newest":
+        return newestItems;
+      case "systems":
+        return systemsItems;
+      case "components":
+        return componentItems;
+      case "peripherals":
+        return peripheralItems;
+      default:
+        return filtered;
+    }
+  }, [
+    hasQueryOrFilters,
+    filtered,
+    viewMode,
+    discountItems,
+    newestItems,
+    systemsItems,
+    componentItems,
+    peripheralItems,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(activeCollectionItems.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return activeCollectionItems.slice(start, start + PAGE_SIZE);
+  }, [activeCollectionItems, safePage]);
+
+  const salesBlocks = useMemo(
+    () => [
+      {
+        id: "discounts" as const,
+        title: "Ofertas y Descuentos Especiales",
+        subtitle: "Precios rebajados por campaña y liquidación verificada en Potosí.",
+        badge: `${discountItems.length} ofertas`,
+        accent: "#EA580C",
+        items: discountItems.slice(0, 5),
+        ctaLabel: `Ver las ${discountItems.length} ofertas`,
+      },
+      {
+        id: "newest" as const,
+        title: "Últimos Modelos y Lanzamientos",
+        subtitle: "Nueva generación Ryzen 7000/X3D, RTX 4080 SUPER, DDR5 y monitores de alta tasa.",
+        badge: `${newestItems.length} modelos recientes`,
+        accent: "#0284C7",
+        items: newestItems.slice(0, 5),
+        ctaLabel: "Ver últimos modelos",
+      },
+      {
+        id: "systems" as const,
+        title: "PCs Armadas y Laptops Listas para Usar",
+        subtitle: "Equipos ensamblados con garantía directa y mantenimiento gratis Bs 0 en ClickTech.",
+        badge: `${systemsItems.length} equipos completos`,
+        accent: "#2563EB",
+        items: systemsItems.slice(0, 10),
+        ctaLabel: "Ver todos los equipos",
+      },
+      {
+        id: "components" as const,
+        title: "Componentes de Alto Rendimiento",
+        subtitle: "Procesadores, tarjetas gráficas, placas madre, memorias RAM, SSD NVMe y fuentes.",
+        badge: `${componentItems.length} componentes`,
+        accent: "#0D9488",
+        items: componentItems.slice(0, 5),
+        ctaLabel: "Ver todos los componentes",
+      },
+      {
+        id: "peripherals" as const,
+        title: "Monitores, Periféricos y Accesorios Pro",
+        subtitle: "Pantallas 180Hz–240Hz, periféricos ultraligeros, audio y accesorios de montaje.",
+        badge: `${peripheralItems.length} ítems`,
+        accent: "#7C3AED",
+        items: peripheralItems.slice(0, 5),
+        ctaLabel: "Ver monitores y periféricos",
+      },
+    ],
+    [discountItems, newestItems, systemsItems, componentItems, peripheralItems]
+  );
 
   const activeFiltersCount =
     (category ? 1 : 0) +
@@ -224,6 +410,53 @@ export function CatalogExplorer({
       {!category && !q && !blackFridayOnly && (
         <CatalogCarousel products={initialProducts} />
       )}
+
+      {/* Sales Collection Quick Blocks Bar */}
+      <div
+        className="flex items-center gap-2 overflow-x-auto pb-1"
+        role="tablist"
+        aria-label="Bloques comerciales del catálogo"
+      >
+        {[
+          { id: "blocks" as const, label: "Vista por Bloques", icon: LayoutGrid },
+          { id: "discounts" as const, label: `En Descuento (${discountItems.length})`, icon: Percent },
+          { id: "newest" as const, label: `Últimos Modelos (${newestItems.length})`, icon: Sparkles },
+          { id: "systems" as const, label: `PCs y Laptops (${systemsItems.length})`, icon: Laptop },
+          { id: "components" as const, label: `Componentes (${componentItems.length})`, icon: Cpu },
+          { id: "peripherals" as const, label: `Monitores y Periféricos (${peripheralItems.length})`, icon: Monitor },
+          { id: "all" as const, label: `Todos (${initialProducts.length})`, icon: Layers },
+        ].map(({ id, label, icon: Icon }) => {
+          const isActive = !hasQueryOrFilters && viewMode === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              data-sound="none"
+              onClick={() => selectViewMode(id)}
+              className="ct-btn h-10 px-4 rounded-xl border text-xs sm:text-sm font-bold whitespace-nowrap inline-flex items-center gap-2 shrink-0 transition-all"
+              style={
+                isActive
+                  ? {
+                      backgroundColor: "var(--accent-cyan)",
+                      borderColor: "var(--accent-cyan)",
+                      color: "var(--accent-cyan-ink)",
+                      boxShadow: "0 6px 18px -8px rgba(2, 132, 199, 0.5)",
+                    }
+                  : {
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-secondary)",
+                    }
+              }
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Full-Width Catalog Stage (no left sidebar hogging screen space) */}
       <main className="w-full min-w-0 space-y-4">
@@ -487,8 +720,110 @@ export function CatalogExplorer({
           </div>
         )}
 
-        {/* Expanded Full-Width Product Grid (up to 5 columns on wide screens) */}
-        {filtered.length === 0 ? (
+        {/* Block-Based Commercial Showcase vs Paginated Filtered Grid */}
+        {showBlocksLayout ? (
+          <div className="space-y-8">
+            {salesBlocks.map((block) => (
+              <section
+                key={block.id}
+                aria-label={block.title}
+                className="rounded-3xl border p-4 sm:p-6 space-y-5"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                  boxShadow: "var(--shadow-card)",
+                }}
+              >
+                <div
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span
+                        className="w-2.5 h-6 rounded-full shrink-0"
+                        style={{ backgroundColor: block.accent }}
+                        aria-hidden="true"
+                      />
+                      <h2
+                        className="font-display text-lg sm:text-2xl font-black tracking-tight"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        {block.title}
+                      </h2>
+                      <span
+                        className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
+                        style={{
+                          backgroundColor: "var(--bg-chassis)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-secondary)",
+                        }}
+                      >
+                        {block.badge}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>
+                      {block.subtitle}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-sound="none"
+                    onClick={() => selectViewMode(block.id)}
+                    className="ct-btn h-10 px-4 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
+                    style={{
+                      backgroundColor: "var(--accent-cyan-soft)",
+                      borderColor: "var(--border-strong)",
+                      color: "var(--accent-cyan)",
+                    }}
+                  >
+                    <span>{block.ctaLabel}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 w-full min-w-0">
+                  {block.items.map((p) => (
+                    <ProductCard key={`${block.id}-${p.id}`} product={p} />
+                  ))}
+                </div>
+              </section>
+            ))}
+
+            {/* Bottom Full-Catalog CTA Banner */}
+            <div
+              className="rounded-3xl border p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-strong)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="space-y-1">
+                <h3 className="font-display text-lg font-extrabold" style={{ color: "var(--text-primary)" }}>
+                  ¿Buscas un componente o SKU específico?
+                </h3>
+                <p className="text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>
+                  Explora los {initialProducts.length} productos completos en una vista paginada o usa los filtros por marca, socket y DDR.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-sound="none"
+                onClick={() => selectViewMode("all")}
+                className="ct-btn ct-btn-primary h-11 px-5 rounded-xl text-sm font-bold inline-flex items-center gap-2 shrink-0"
+                style={{
+                  backgroundColor: "var(--accent-cyan)",
+                  color: "var(--accent-cyan-ink)",
+                }}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                Ver catálogo completo ({initialProducts.length})
+              </button>
+            </div>
+          </div>
+        ) : activeCollectionItems.length === 0 ? (
           <div
             className="rounded-2xl border p-12 text-center space-y-4"
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
@@ -519,10 +854,112 @@ export function CatalogExplorer({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5 w-full min-w-0">
-            {filtered.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs sm:text-sm font-semibold" style={{ color: "var(--text-secondary)" }}>
+                Mostrando {paginatedItems.length} de {activeCollectionItems.length} productos
+                {totalPages > 1 ? ` · Página ${safePage} de ${totalPages}` : ""}
+              </div>
+              {!hasQueryOrFilters && (
+                <button
+                  type="button"
+                  data-sound="none"
+                  onClick={() => selectViewMode("blocks")}
+                  className="ct-btn h-9 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  Volver a Vista por Bloques
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 w-full min-w-0">
+              {paginatedItems.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Paginación de catálogo"
+                className="flex flex-wrap items-center justify-center gap-2 pt-2"
+              >
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => {
+                    playClick();
+                    setPage((prev) => Math.max(1, prev - 1));
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="ct-btn h-10 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Anterior
+                </button>
+
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
+                  const isCurrent = pageNum === safePage;
+                  return (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      aria-current={isCurrent ? "page" : undefined}
+                      onClick={() => {
+                        playClick();
+                        setPage(pageNum);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="ct-btn h-10 w-10 rounded-xl border text-xs font-mono font-bold"
+                      style={
+                        isCurrent
+                          ? {
+                              backgroundColor: "var(--accent-cyan)",
+                              borderColor: "var(--accent-cyan)",
+                              color: "var(--accent-cyan-ink)",
+                            }
+                          : {
+                              backgroundColor: "var(--bg-surface)",
+                              borderColor: "var(--border-subtle)",
+                              color: "var(--text-primary)",
+                            }
+                      }
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => {
+                    playClick();
+                    setPage((prev) => Math.min(totalPages, prev + 1));
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="ct-btn h-10 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  Siguiente
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </nav>
+            )}
           </div>
         )}
       </main>

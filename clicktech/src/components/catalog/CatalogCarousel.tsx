@@ -22,7 +22,8 @@ gsap.registerPlugin(useGSAP);
 type CarouselFilter = "all" | "black-friday";
 
 export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
-  const { addToCart } = useStore();
+  const { addToCart, theme } = useStore();
+  const isLight = theme === "light";
   const { playClick, playHover } = useUISound();
 
   const stageRef = useRef<HTMLElement | null>(null);
@@ -161,9 +162,17 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
   const primaryRibbonGradient = isPromoHero
     ? "linear-gradient(90deg, #EF4444 0%, #EA580C 100%)"
     : "linear-gradient(90deg, #0284C7 0%, #00B4D8 100%)";
-  const accentColor = isPromoHero ? "#F97316" : "#38BDF8";
+  const accentColor = isLight
+    ? isPromoHero
+      ? "#EA580C"
+      : "#0284C7"
+    : isPromoHero
+    ? "#F97316"
+    : "#38BDF8";
   const ctaGradient = isPromoHero
-    ? "linear-gradient(90deg, #F97316 0%, #DC2626 55%, #991B1B 100%)"
+    ? "linear-gradient(90deg, #F97316 0%, #DC2626 70%)"
+    : isLight
+    ? "linear-gradient(90deg, #0284C7 0%, #2563EB 100%)"
     : "linear-gradient(90deg, #00E5FF 0%, #0284C7 55%, #1D4ED8 100%)";
 
   function goPrev() {
@@ -186,13 +195,25 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
       onMouseLeave={() => setIsHovered(false)}
       className="relative rounded-3xl overflow-hidden transition-colors duration-300"
       style={{
-        background: isPromoHero
+        background: isLight
+          ? isPromoHero
+            ? "linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 50%, #FED7AA 100%)"
+            : "linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 50%, #DBEAFE 100%)"
+          : isPromoHero
           ? "linear-gradient(180deg, #050508 0%, #140505 52%, #330C05 86%, #4F1507 100%)"
           : "linear-gradient(135deg, #030A1A 0%, #071D45 48%, #0C3273 84%, #10449B 100%)",
-        border: isPromoHero
+        border: isLight
+          ? isPromoHero
+            ? "2px solid #FB923C"
+            : "2px solid #38BDF8"
+          : isPromoHero
           ? "2px solid rgba(249, 115, 22, 0.55)"
           : "2px solid rgba(56, 189, 248, 0.5)",
-        boxShadow: isPromoHero
+        boxShadow: isLight
+          ? isPromoHero
+            ? "0 18px 40px -16px rgba(234, 88, 12, 0.25)"
+            : "0 18px 40px -16px rgba(2, 132, 199, 0.22)"
+          : isPromoHero
           ? "0 24px 54px -18px rgba(234, 88, 12, 0.45)"
           : "0 24px 52px -18px rgba(2, 132, 199, 0.4)",
       }}
@@ -200,11 +221,19 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
       {/* Top Bar: Campaign Tabs & Live Counter */}
       <div
         className="relative z-30 px-4 sm:px-6 py-2.5 border-b flex flex-wrap items-center justify-between gap-3"
-        style={{
-          borderColor: "rgba(255, 255, 255, 0.14)",
-          backgroundColor: "rgba(5, 8, 18, 0.72)",
-          backdropFilter: "blur(8px)",
-        }}
+        style={
+          isLight
+            ? {
+                borderColor: "rgba(148, 163, 184, 0.35)",
+                backgroundColor: "rgba(255, 255, 255, 0.84)",
+                backdropFilter: "blur(8px)",
+              }
+            : {
+                borderColor: "rgba(255, 255, 255, 0.14)",
+                backgroundColor: "rgba(5, 8, 18, 0.72)",
+                backdropFilter: "blur(8px)",
+              }
+        }
       >
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -220,9 +249,15 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
             style={
               campaignTab === "all"
                 ? {
-                    backgroundColor: "#00E5FF",
-                    borderColor: "#00E5FF",
-                    color: "#020617",
+                    backgroundColor: isLight ? "#0284C7" : "#00E5FF",
+                    borderColor: isLight ? "#0284C7" : "#00E5FF",
+                    color: isLight ? "#FFFFFF" : "#020617",
+                  }
+                : isLight
+                ? {
+                    backgroundColor: "#F1F5F9",
+                    borderColor: "#CBD5E1",
+                    color: "#334155",
                   }
                 : {
                     backgroundColor: "rgba(255,255,255,0.08)",
@@ -253,6 +288,12 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
                       borderColor: "#FB923C",
                       color: "#FFFFFF",
                     }
+                  : isLight
+                  ? {
+                      backgroundColor: "#FFF1F2",
+                      borderColor: "#FECDD3",
+                      color: "#BE123C",
+                    }
                   : {
                       backgroundColor: "rgba(220, 38, 38, 0.22)",
                       borderColor: "rgba(248, 113, 113, 0.45)",
@@ -267,16 +308,23 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
         </div>
       </div>
 
-      {/* Main Bold Banner Stage with Sharp Fire Embers / Electric Sparks */}
+      {/* Main Bold Banner Stage */}
       <div className="relative px-10 sm:px-14 py-6 sm:py-8 overflow-hidden">
-        <EmberParticlesCanvas
-          variant={isPromoHero ? "fire" : "cyan"}
-          density={isPromoHero ? 64 : 52}
-          className="absolute inset-0 z-10"
-        />
+        {!isLight && (
+          <EmberParticlesCanvas
+            variant={isPromoHero ? "fire" : "cyan"}
+            density={isPromoHero ? 64 : 52}
+            className="absolute inset-0 z-10"
+          />
+        )}
 
         {/* Diagonal Graphic Corner Bars */}
-        <div aria-hidden="true" className="pointer-events-none absolute top-4 right-5 z-0 flex items-center gap-2 opacity-90">
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute top-4 right-5 z-0 flex items-center gap-2 ${
+            isLight ? "opacity-30" : "opacity-90"
+          }`}
+        >
           <span
             className="block w-8 sm:w-10 h-16 sm:h-20 -skew-x-[22deg]"
             style={{
@@ -287,19 +335,25 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
           />
           <span
             className="block w-5 sm:w-6 h-12 sm:h-16 -skew-x-[22deg] translate-y-4"
-            style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.05) 100%)" }}
+            style={{
+              background: isLight
+                ? "linear-gradient(180deg, rgba(148,163,184,0.35) 0%, rgba(148,163,184,0.05) 100%)"
+                : "linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.05) 100%)",
+            }}
           />
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-12 z-0 flex items-end gap-2 opacity-85">
-          <span
-            className="block w-24 sm:w-32 h-10 sm:h-12 skew-x-[32deg] translate-y-2"
-            style={{ background: "linear-gradient(90deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 100%)" }}
-          />
-          <span
-            className="block w-6 sm:w-8 h-10 sm:h-12 skew-x-[32deg] translate-y-2"
-            style={{ background: primaryRibbonGradient }}
-          />
-        </div>
+        {!isLight && (
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-12 z-0 flex items-end gap-2 opacity-85">
+            <span
+              className="block w-24 sm:w-32 h-10 sm:h-12 skew-x-[32deg] translate-y-2"
+              style={{ background: "linear-gradient(90deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.06) 100%)" }}
+            />
+            <span
+              className="block w-6 sm:w-8 h-10 sm:h-12 skew-x-[32deg] translate-y-2"
+              style={{ background: primaryRibbonGradient }}
+            />
+          </div>
+        )}
 
         {/* Left / Right Navigation Arrows */}
         <button
@@ -308,11 +362,19 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
           onClick={goPrev}
           aria-label="Producto anterior del carrusel"
           className="ct-btn absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-30 h-11 w-9 sm:h-14 sm:w-11 rounded-xl border flex items-center justify-center shadow-lg backdrop-blur-md"
-          style={{
-            backgroundColor: "rgba(9, 14, 28, 0.8)",
-            borderColor: "rgba(255, 255, 255, 0.22)",
-            color: "#FFFFFF",
-          }}
+          style={
+            isLight
+              ? {
+                  backgroundColor: "rgba(255, 255, 255, 0.92)",
+                  borderColor: "#CBD5E1",
+                  color: "#0F172A",
+                }
+              : {
+                  backgroundColor: "rgba(9, 14, 28, 0.8)",
+                  borderColor: "rgba(255, 255, 255, 0.22)",
+                  color: "#FFFFFF",
+                }
+          }
         >
           <ChevronLeft className="w-6 h-6" />
         </button>
@@ -323,11 +385,19 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
           onClick={goNext}
           aria-label="Siguiente producto del carrusel"
           className="ct-btn absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 h-11 w-9 sm:h-14 sm:w-11 rounded-xl border flex items-center justify-center shadow-lg backdrop-blur-md"
-          style={{
-            backgroundColor: "rgba(9, 14, 28, 0.8)",
-            borderColor: "rgba(255, 255, 255, 0.22)",
-            color: "#FFFFFF",
-          }}
+          style={
+            isLight
+              ? {
+                  backgroundColor: "rgba(255, 255, 255, 0.92)",
+                  borderColor: "#CBD5E1",
+                  color: "#0F172A",
+                }
+              : {
+                  backgroundColor: "rgba(9, 14, 28, 0.8)",
+                  borderColor: "rgba(255, 255, 255, 0.22)",
+                  color: "#FFFFFF",
+                }
+          }
         >
           <ChevronRight className="w-6 h-6" />
         </button>
@@ -364,17 +434,26 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
             </div>
 
             <Link data-carousel-stagger href={`/producto/${active.slug}`} className="block group space-y-1">
-              <div className="font-display text-2xl sm:text-4xl font-black uppercase tracking-tight leading-none text-white">
+              <div
+                className="font-display text-2xl sm:text-4xl font-black uppercase tracking-tight leading-none"
+                style={{
+                  color: isLight ? (isPromoHero ? "#C2410C" : "#0369A1") : "#FFFFFF",
+                }}
+              >
                 {active.brandName}
               </div>
-              <h2 className="font-heading text-lg sm:text-2xl font-extrabold tracking-tight leading-snug text-slate-100 group-hover:underline">
+              <h2
+                className={`font-heading text-lg sm:text-2xl font-extrabold tracking-tight leading-snug group-hover:underline ${
+                  isLight ? "text-slate-900" : "text-slate-100"
+                }`}
+              >
                 {active.name}
               </h2>
             </Link>
 
             <div data-carousel-stagger className="flex items-center gap-2 pt-0.5">
               <span className="block h-1.5 w-14 rounded-full" style={{ backgroundColor: accentColor }} />
-              <span className="block h-0.5 w-20 rounded-full bg-white/30" />
+              <span className={`block h-0.5 w-20 rounded-full ${isLight ? "bg-slate-300" : "bg-white/30"}`} />
             </div>
 
             {specsList.length > 0 && (
@@ -382,9 +461,13 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
                 {specsList.map(([k, v]) => (
                   <span
                     key={k}
-                    className="px-2.5 py-1 rounded-lg border text-xs font-medium bg-white/10 border-white/20 text-slate-100 backdrop-blur-xs"
+                    className={`px-2.5 py-1 rounded-lg border text-xs font-medium backdrop-blur-xs ${
+                      isLight
+                        ? "bg-white/85 border-slate-300 text-slate-800"
+                        : "bg-white/10 border-white/20 text-slate-100"
+                    }`}
                   >
-                    <strong className="font-bold text-white">{k}:</strong> {v}
+                    <strong className={`font-bold ${isLight ? "text-slate-950" : "text-white"}`}>{k}:</strong> {v}
                   </span>
                 ))}
               </div>
@@ -393,9 +476,9 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
             <div data-carousel-stagger className="pt-1 space-y-2">
               {hasDiscount && (
                 <div className="flex flex-wrap items-center gap-2.5 text-sm">
-                  <span className="font-medium text-slate-300">Antes</span>
+                  <span className={`font-medium ${isLight ? "text-slate-600" : "text-slate-300"}`}>Antes</span>
                   <span
-                    className="font-extrabold text-slate-200 tabular-nums"
+                    className={`font-extrabold tabular-nums ${isLight ? "text-slate-700" : "text-slate-200"}`}
                     style={{
                       textDecoration: "line-through",
                       textDecorationColor: "#FB7185",
@@ -404,7 +487,13 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
                   >
                     {formatBsCompact(active.priceCents)}
                   </span>
-                  <span className="text-xs font-bold text-emerald-200 bg-emerald-950/75 border border-emerald-400/40 px-2.5 py-0.5 rounded-full">
+                  <span
+                    className={`text-xs font-bold border px-2.5 py-0.5 rounded-full ${
+                      isLight
+                        ? "text-emerald-800 bg-emerald-50 border-emerald-300"
+                        : "text-emerald-200 bg-emerald-950/75 border-emerald-400/40"
+                    }`}
+                  >
                     Ahorras {formatBsCompact(savingsCents)}
                   </span>
                 </div>
@@ -412,7 +501,7 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
 
               <div className="flex flex-wrap items-center gap-3">
                 <div
-                  className="inline-flex items-center gap-2.5 px-5 py-2 rounded-2xl bg-white shadow-xl"
+                  className="inline-flex items-center gap-2.5 px-5 py-2 rounded-2xl bg-white shadow-lg"
                   style={{ border: `2px solid ${accentColor}` }}
                 >
                   {hasDiscount && (
@@ -425,7 +514,7 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
                   )}
                   <span
                     className="font-display text-2xl sm:text-4xl font-black tabular-nums tracking-tight"
-                    style={{ color: isPromoHero ? "#C8102E" : "#031942" }}
+                    style={{ color: isPromoHero ? "#C8102E" : isLight ? "#0F172A" : "#031942" }}
                   >
                     {formatBsCompact(effectivePrice)}
                   </span>
@@ -451,7 +540,11 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
 
               <Link
                 href={`/producto/${active.slug}`}
-                className="ct-btn h-11 px-4 rounded-full border border-white/25 bg-white/12 text-xs sm:text-sm font-bold text-white hover:bg-white/20 inline-flex items-center justify-center backdrop-blur-xs"
+                className={`ct-btn h-11 px-4 rounded-full border text-xs sm:text-sm font-bold inline-flex items-center justify-center backdrop-blur-xs ${
+                  isLight
+                    ? "border-slate-300 bg-white/90 text-slate-900 hover:bg-white"
+                    : "border-white/25 bg-white/12 text-white hover:bg-white/20"
+                }`}
               >
                 Ver ficha
               </Link>
@@ -462,72 +555,100 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
           <div className="lg:col-span-6">
             <Link
               href={`/producto/${active.slug}`}
-              className="block relative h-68 sm:h-80 lg:h-[360px] flex items-center justify-center group"
+              className={`block relative h-68 sm:h-80 lg:h-[360px] flex items-center justify-center group rounded-2xl ${
+                isLight ? "bg-white/65 border border-white/80 shadow-inner" : ""
+              }`}
             >
-              {/* Luminous Studio Spotlight behind dark hardware */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background: isPromoHero
-                    ? "radial-gradient(circle at 50% 46%, rgba(255,255,255,0.92) 0%, rgba(255,237,213,0.48) 36%, rgba(249,115,22,0.12) 58%, transparent 74%)"
-                    : "radial-gradient(circle at 50% 46%, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.48) 36%, rgba(56,189,248,0.14) 58%, transparent 74%)",
-                }}
-              />
-
-              {/* Circular Halo Ring */}
-              <div
-                aria-hidden="true"
-                className="absolute top-3 w-56 h-56 sm:w-72 sm:h-72 rounded-full pointer-events-none"
-                style={{
-                  border: "2.5px solid rgba(255, 255, 255, 0.9)",
-                  boxShadow: isPromoHero
-                    ? "0 0 36px rgba(255,255,255,0.55), 0 0 28px rgba(249,115,22,0.35)"
-                    : "0 0 36px rgba(255,255,255,0.55), 0 0 28px rgba(56,189,248,0.35)",
-                }}
-              />
-
-              {/* 3D Cylindrical Silver Pedestal */}
-              <div
-                aria-hidden="true"
-                className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[84%] max-w-[400px] h-14 pointer-events-none"
-              >
+              {isLight ? (
                 <div
-                  className="absolute bottom-0 inset-x-0 h-10 rounded-[50%]"
+                  aria-hidden="true"
+                  className="absolute bottom-6 left-1/2 -translate-x-1/2 w-[70%] max-w-[320px] h-7 rounded-[50%] blur-md pointer-events-none"
                   style={{
-                    background: "linear-gradient(90deg, #94A3B8 0%, #E2E8F0 35%, #FFFFFF 52%, #CBD5E1 75%, #94A3B8 100%)",
-                    boxShadow: "0 12px 26px -4px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255,255,255,0.55)",
+                    background: isPromoHero
+                      ? "radial-gradient(ellipse at center, rgba(234,88,12,0.22) 0%, transparent 72%)"
+                      : "radial-gradient(ellipse at center, rgba(2,132,199,0.22) 0%, transparent 72%)",
                   }}
                 />
-                <div
-                  className="absolute top-0 inset-x-0 h-10 rounded-[50%] border border-white"
-                  style={{
-                    background: "linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 70%, #CBD5E1 100%)",
-                  }}
-                />
-              </div>
+              ) : (
+                <>
+                  {/* Luminous Studio Spotlight behind dark hardware */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      background: isPromoHero
+                        ? "radial-gradient(circle at 50% 46%, rgba(255,255,255,0.92) 0%, rgba(255,237,213,0.48) 36%, rgba(249,115,22,0.12) 58%, transparent 74%)"
+                        : "radial-gradient(circle at 50% 46%, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.48) 36%, rgba(56,189,248,0.14) 58%, transparent 74%)",
+                    }}
+                  />
+
+                  {/* Circular Halo Ring */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-3 w-56 h-56 sm:w-72 sm:h-72 rounded-full pointer-events-none"
+                    style={{
+                      border: "2.5px solid rgba(255, 255, 255, 0.9)",
+                      boxShadow: isPromoHero
+                        ? "0 0 36px rgba(255,255,255,0.55), 0 0 28px rgba(249,115,22,0.35)"
+                        : "0 0 36px rgba(255,255,255,0.55), 0 0 28px rgba(56,189,248,0.35)",
+                    }}
+                  />
+
+                  {/* 3D Cylindrical Silver Pedestal */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[84%] max-w-[400px] h-14 pointer-events-none"
+                  >
+                    <div
+                      className="absolute bottom-0 inset-x-0 h-10 rounded-[50%]"
+                      style={{
+                        background: "linear-gradient(90deg, #94A3B8 0%, #E2E8F0 35%, #FFFFFF 52%, #CBD5E1 75%, #94A3B8 100%)",
+                        boxShadow: "0 12px 26px -4px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255,255,255,0.55)",
+                      }}
+                    />
+                    <div
+                      className="absolute top-0 inset-x-0 h-10 rounded-[50%] border border-white"
+                      style={{
+                        background: "linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 70%, #CBD5E1 100%)",
+                      }}
+                    />
+                  </div>
+                </>
+              )}
 
               {active.imageUrl ? (
                 <img
                   data-carousel-hero-media
                   src={active.imageUrl}
                   alt={active.name}
-                  className="relative z-10 w-[88%] h-[88%] max-h-[320px] -translate-y-2 object-contain"
+                  className="relative z-10 w-[86%] h-[86%] max-h-[320px] -translate-y-1.5 object-contain"
                   style={{
-                    filter: "drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45))",
+                    filter: isLight
+                      ? "drop-shadow(0 14px 20px rgba(15, 23, 42, 0.18))"
+                      : "drop-shadow(0 18px 24px rgba(0, 0, 0, 0.45))",
                   }}
                 />
               ) : (
-                <span className="relative z-10 text-xs text-slate-200">Sin imagen</span>
+                <span className={`relative z-10 text-xs ${isLight ? "text-slate-500" : "text-slate-200"}`}>
+                  Sin imagen
+                </span>
               )}
 
               <span
-                className="absolute bottom-2 right-2 z-20 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md border"
-                style={{
-                  backgroundColor: "rgba(5, 8, 18, 0.88)",
-                  color: "#34D399",
-                  borderColor: "rgba(52, 211, 153, 0.45)",
-                }}
+                className="absolute bottom-2 right-2 z-20 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm border"
+                style={
+                  isLight
+                    ? {
+                        backgroundColor: "#ECFDF5",
+                        color: "#047857",
+                        borderColor: "#6EE7B7",
+                      }
+                    : {
+                        backgroundColor: "rgba(5, 8, 18, 0.88)",
+                        color: "#34D399",
+                        borderColor: "rgba(52, 211, 153, 0.45)",
+                      }
+                }
               >
                 Stock: {active.stockAvailable} en Calle Oruro
               </span>
@@ -537,14 +658,14 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
       </div>
 
       {/* Live 5s Autoplay Progress Bar */}
-      <div className="relative z-30 h-1 w-full bg-white/10 overflow-hidden">
+      <div className={`relative z-30 h-1 w-full overflow-hidden ${isLight ? "bg-slate-200/80" : "bg-white/10"}`}>
         <div
           data-carousel-progress
           className="h-full w-full origin-left"
           style={{
             background: isPromoHero
               ? "linear-gradient(90deg, #F97316 0%, #EF4444 100%)"
-              : "linear-gradient(90deg, #00E5FF 0%, #38BDF8 100%)",
+              : "linear-gradient(90deg, #0284C7 0%, #00E5FF 100%)",
           }}
         />
       </div>
@@ -552,10 +673,17 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
       {/* Bottom Interactive Slide Dots */}
       <div
         className="relative z-30 px-4 sm:px-6 py-2.5 border-t flex items-center justify-center gap-3 overflow-x-auto"
-        style={{
-          borderColor: "rgba(255, 255, 255, 0.14)",
-          backgroundColor: "rgba(5, 8, 18, 0.72)",
-        }}
+        style={
+          isLight
+            ? {
+                borderColor: "rgba(148, 163, 184, 0.35)",
+                backgroundColor: "rgba(255, 255, 255, 0.84)",
+              }
+            : {
+                borderColor: "rgba(255, 255, 255, 0.14)",
+                backgroundColor: "rgba(5, 8, 18, 0.72)",
+              }
+        }
       >
         <div className="flex items-center gap-1.5">
           {slides.map((s, idx) => {
@@ -578,7 +706,11 @@ export function CatalogCarousel({ products }: { products: ProductCardData[] }) {
                   backgroundColor: isCurr
                     ? slideBf
                       ? "#F97316"
+                      : isLight
+                      ? "#0284C7"
                       : "#00E5FF"
+                    : isLight
+                    ? "rgba(15, 23, 42, 0.22)"
                     : "rgba(255, 255, 255, 0.25)",
                 }}
               />

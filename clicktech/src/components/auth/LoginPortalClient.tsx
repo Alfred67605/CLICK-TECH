@@ -118,14 +118,14 @@ export function LoginPortalClient() {
   }
 
   const inputClass =
-    "w-full h-11 pl-10 pr-3.5 rounded-xl border border-white/45 bg-slate-950/35 text-white placeholder:text-slate-300/75 text-sm focus:outline-none focus:border-[#00E5FF] focus:ring-2 focus:ring-[#00E5FF]/30 transition-all";
+    "w-full h-12 pl-11 pr-4 rounded-xl border border-white/55 bg-white/10 backdrop-blur-md text-white placeholder:text-white/65 text-sm focus:outline-none focus:border-[#00F0FF] focus:bg-white/15 focus:ring-2 focus:ring-[#00F0FF]/30 transition-all";
 
   const roleSwitcher = (
     <div className="space-y-2">
       <div
         role="tablist"
         aria-label="Tipo de acceso"
-        className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-white/20 bg-slate-950/40"
+        className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-white/25 bg-white/10 backdrop-blur-md"
       >
         <button
           type="button"
@@ -136,7 +136,7 @@ export function LoginPortalClient() {
           className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             !isAdmin
               ? "bg-gradient-to-r from-[#00E5FF] to-[#2563EB] text-slate-950 shadow-md"
-              : "text-white/75 hover:text-white"
+              : "text-white/80 hover:text-white"
           }`}
         >
           <User className="w-3.5 h-3.5" />
@@ -151,17 +151,17 @@ export function LoginPortalClient() {
           className={`h-9 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             isAdmin
               ? "bg-gradient-to-r from-[#00E5FF] via-[#4F46E5] to-[#A855F7] text-white shadow-md"
-              : "text-white/75 hover:text-white"
+              : "text-white/80 hover:text-white"
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
           Administrador
         </button>
       </div>
-      <div className="rounded-lg border border-white/15 bg-slate-950/40 px-3 py-1.5 text-[11px] font-medium text-cyan-200 text-center">
+      <div className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-cyan-100 text-center">
         {isAdmin
-          ? "Destino Staff → Panel Administrativo, Edición de Productos y Analítica GA4"
-          : "Destino Cliente → Tienda, Mis Pedidos, Cotizaciones y Garantías"}
+          ? "Destino Staff → Panel Administrativo y Analítica GA4"
+          : "Destino Cliente → Catálogo, Pedidos y Garantías"}
       </div>
     </div>
   );
@@ -338,7 +338,7 @@ export function LoginPortalClient() {
           type="submit"
           disabled={submitting}
           data-sound="none"
-          className="ct-btn w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-[#00E5FF] via-[#2563EB] to-[#A855F7] hover:brightness-110 text-white shadow-[0_10px_30px_rgba(0,229,255,0.3)] transition-all cursor-pointer disabled:opacity-60 mt-1"
+          className="ct-btn w-full h-12 rounded-xl text-base font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-[#00E5FF] via-[#3B82F6] to-[#9333EA] hover:brightness-110 text-white shadow-[0_10px_30px_rgba(0,229,255,0.32)] transition-all cursor-pointer disabled:opacity-60 mt-1"
         >
           {submitting
             ? "Verificando..."

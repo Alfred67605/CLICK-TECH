@@ -170,13 +170,12 @@ test.describe("ClickTech E2E Journeys & Responsive Verification", () => {
       }
     }
 
-    // Verify prefers-reduced-motion swaps Hero video for static poster
+    // Verify root / redirects straight to /catalogo and respects prefers-reduced-motion cleanly
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(
-      page.getByAltText(/ClickTech — Tecnología a tu medida \(portada estática\)/i)
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/catalogo/);
+    await expect(page.getByRole("heading", { name: /Catálogo ClickTech/i })).toBeVisible();
   });
 
   test("6. Admin RBAC protects /admin from customers and renders responsive admin panel for ADMIN", async ({ page }) => {

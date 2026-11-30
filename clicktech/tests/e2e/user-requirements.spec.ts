@@ -46,10 +46,11 @@ test.describe('ClickTech Complete User Requirements Verification', () => {
 
   test('3. Home page: Google Maps Potosí Route Calculator with Bs 0 Free Maintenance', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:3000/#calculador-potosi', { waitUntil: 'networkidle' });
+    await page.goto('http://localhost:3000/catalogo#calculador-potosi', { waitUntil: 'domcontentloaded' });
 
     // Verify Potosí Route Calculator header
     const calcHeader = page.locator('text=Calculador de Ruta y Mantenimiento en Potosí');
+    await calcHeader.scrollIntoViewIfNeeded();
     await expect(calcHeader).toBeVisible();
 
     // Verify Google Maps iframe
